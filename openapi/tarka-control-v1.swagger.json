@@ -17119,7 +17119,7 @@
         "TRIGGER_KIND_WORKLOAD_EVENT"
       ],
       "default": "TRIGGER_KIND_UNSPECIFIED",
-      "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires on committed Managed Database record events (create, update, delete).\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
+      "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires before or after a Managed Database record create, update, or delete.\nA before hook runs synchronously. An after hook follows a committed write.\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
     },
     "v1UploadConnectionSecretResponse": {
       "type": "object",
@@ -17513,7 +17513,7 @@
         },
         "event_type": {
           "type": "string",
-          "description": "Event type, such as \"run.succeeded\", \"run.failed\", or \"custom\"."
+          "description": "Lifecycle event emitted by the source workload. Jobs and Sandboxes emit\nrun.running, run.succeeded, run.failed, run.cancelled, and run.expired.\nFunctions emit run.succeeded and run.failed. Sandboxes, Agent Hosts, and\nManaged Databases also emit workload.\u003cstate\u003e for their lifecycle\ntransitions, such as workload.ready."
         }
       },
       "description": "WorkloadEventTriggerConfig chains a workload to lifecycle events emitted by\nanother workload in the same project."

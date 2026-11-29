@@ -22,7 +22,8 @@ enum TriggerKind {
   TRIGGER_KIND_CRON = 1;
   // Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.
   TRIGGER_KIND_WEBHOOK = 2;
-  // Fires on committed Managed Database record events (create, update, delete).
+  // Fires before or after a Managed Database record create, update, or delete.
+  // A before hook runs synchronously. An after hook follows a committed write.
   TRIGGER_KIND_DATABASE_EVENT = 3;
   // Fires on lifecycle events emitted by another workload in the same project.
   TRIGGER_KIND_WORKLOAD_EVENT = 4;
@@ -83,7 +84,11 @@ message DatabaseEventTriggerConfig {
 message WorkloadEventTriggerConfig {
   // Source workload ID in the same project.
   string source_workload_id = 1;
-  // Event type, such as "run.succeeded", "run.failed", or "custom".
+  // Lifecycle event emitted by the source workload. Jobs and Sandboxes emit
+  // run.running, run.succeeded, run.failed, run.cancelled, and run.expired.
+  // Functions emit run.succeeded and run.failed. Sandboxes, Agent Hosts, and
+  // Managed Databases also emit workload.<state> for their lifecycle
+  // transitions, such as workload.ready.
   string event_type = 2;
 }
 
