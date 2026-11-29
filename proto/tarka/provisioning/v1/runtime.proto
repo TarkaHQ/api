@@ -17,8 +17,10 @@ option java_package = "com.tarka.provisioning.v1";
 // Each product profile provides a default mode that callers may override.
 enum WorkloadLifecycleMode {
   WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED = 0;
-  // Keeps at least min_replicas running continuously using renewable prepaid
-  // leases. Default for hosted_agent; available on every compute surface.
+  // Maintains min_replicas using prepaid compute. Each completed Batch Job
+  // run is replaced through fresh quote and credit admission. A US Sandbox
+  // starts a new process when its five-minute regional allocation expires.
+  // Default for hosted_agent; available on every compute surface.
   WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON = 1;
   // Starts on demand (request, trigger, or wake) and scales to zero after
   // idle_timeout_seconds without activity. Default for http_service and
@@ -50,13 +52,16 @@ enum WorkloadTopologyMode {
 message WorkloadLifecycle {
   WorkloadLifecycleMode mode = 1;
   // Seconds without activity before scaling to zero when mode is SCALE_TO_ZERO.
+  // An on-demand Batch Job releases its allocation when the run finishes.
   // Bounds: 10..3600 (30..3600 for multi-container Compose stacks).
   optional int32 idle_timeout_seconds = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
     minimum: 10
     maximum: 3600
   }];
-  // Maximum lifetime in seconds for SESSION or RUN_TO_COMPLETION runs (0 means
-  // unlimited, governed by renewable prepaid leases). Bounds: 0..86400.
+  // Maximum lifetime in seconds for a session or run. Zero permits renewable
+  // Sandbox sessions. Each Batch Job run requires a bounded reservation with
+  // a positive timeout. Continuous Jobs start separately funded successors.
+  // Bounds: 0..86400.
   optional int32 max_lifetime_seconds = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
     minimum: 0
     maximum: 86400
@@ -67,8 +72,9 @@ message WorkloadLifecycle {
     minimum: 0
     maximum: 4
   }];
-  // Maximum active replicas or concurrent job runs. Managed databases and
-  // workloads mounting ReadWriteOnce volumes are pinned to 1. Bounds: 1..10.
+  // Maximum active Function replicas or concurrent Batch Job runs. A Sandbox
+  // ID, an Agent Host, a Managed Database, and any workload mounting a
+  // ReadWriteOnce volume each have one active allocation. Bounds: 1..10.
   optional int32 max_replicas = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
     minimum: 1
     maximum: 10
@@ -127,7 +133,10 @@ message WorkloadVolume {
   bool retain_on_sleep = 5;
 }
 
-// WorkloadStorageConfig configures persistent volumes attached to a workload.
+// WorkloadStorageConfig configures persistent volumes for EU Sandboxes and
+// Functions. Batch Jobs have ephemeral scratch per run. Agent Hosts manage
+// named volumes in their Compose revision. The database fleet manages its
+// encrypted data volume.
 message WorkloadStorageConfig {
   repeated WorkloadVolume volumes = 1;
   // Set true on replacement to explicitly clear all persistent volumes back to
@@ -139,16 +148,19 @@ message WorkloadStorageConfig {
 // entrypoint overrides.
 message WorkloadTopology {
   WorkloadTopologyMode mode = 1;
-  // Docker Compose YAML used when mode is WORKLOAD_TOPOLOGY_MODE_COMPOSE.
+  // Docker Compose YAML for a Sandbox, Function, or Batch Job. Agent Hosts
+  // manage Compose, named volumes, and secrets together in their own revision.
   optional string compose_yaml = 2;
-  // Compose service name that receives public HTTP ingress when mode is COMPOSE.
+  // Selects the HTTP service in a Compose Function or the primary result
+  // process in a Compose Batch Job.
   optional string public_service = 3;
   // Container port exposed for public HTTP ingress.
   optional uint32 public_port = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 65535}];
-  // Whether a generated HTTPS *.tarka.run endpoint is published for this
-  // workload.
+  // Whether the Function, Agent Host, or Managed Database publishes its
+  // generated HTTPS *.tarka.run endpoint.
   optional bool public_http = 5;
-  // Entrypoint/command override for single-container workloads.
+  // Entrypoint/command override for single-container Functions and Batch Jobs.
+  // A Sandbox receives commands through its authenticated execution API.
   repeated string command = 6;
   // Set true on replacement to clear an overridden command back to image
   // defaults.
