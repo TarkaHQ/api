@@ -16,8 +16,10 @@ import "tarka/provisioning/v1/database.proto";
 import "tarka/provisioning/v1/job.proto";
 import "tarka/provisioning/v1/project_secrets.proto";
 import "tarka/provisioning/v1/registry_credentials.proto";
+import "tarka/provisioning/v1/runtime.proto";
 import "tarka/provisioning/v1/sandbox.proto";
 import "tarka/provisioning/v1/source_builds.proto";
+import "tarka/provisioning/v1/triggers.proto";
 
 option csharp_namespace = "Tarka.Provisioning.V1";
 option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
@@ -188,6 +190,53 @@ service ProvisioningService {
       put: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/access"
       body: "*"
     };
+  }
+
+  // Returns the runtime attributes (lifecycle, resources, storage, topology) of
+  // a compute workload or managed database, with profile defaults resolved.
+  rpc GetWorkloadRuntime(GetWorkloadRuntimeRequest) returns (WorkloadRuntime) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runtime"};
+  }
+
+  // Replaces a workload's runtime attribute overrides. Omitted fields revert to
+  // the workload's product profile defaults.
+  rpc SetWorkloadRuntime(SetWorkloadRuntimeRequest) returns (WorkloadRuntime) {
+    option (google.api.http) = {
+      put: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runtime"
+      body: "*"
+    };
+  }
+
+  // Lists triggers attached to a compute workload or managed database.
+  rpc ListWorkloadTriggers(ListWorkloadTriggersRequest) returns (ListWorkloadTriggersResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers"};
+  }
+
+  // Attaches a cron, webhook, database-event, or workload-event trigger to a
+  // compute workload or managed database.
+  rpc CreateWorkloadTrigger(CreateWorkloadTriggerRequest) returns (WorkloadTrigger) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers"
+      body: "*"
+    };
+  }
+
+  // Updates an existing trigger's enabled flag, name, or configuration.
+  rpc UpdateWorkloadTrigger(UpdateWorkloadTriggerRequest) returns (WorkloadTrigger) {
+    option (google.api.http) = {
+      patch: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers/{trigger_id}"
+      body: "*"
+    };
+  }
+
+  // Removes a trigger from a compute workload or managed database.
+  rpc DeleteWorkloadTrigger(DeleteWorkloadTriggerRequest) returns (WorkloadTrigger) {
+    option (google.api.http) = {delete: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers/{trigger_id}"};
+  }
+
+  // Lists recent delivery attempts for one trigger, newest first.
+  rpc ListTriggerDeliveries(ListTriggerDeliveriesRequest) returns (ListTriggerDeliveriesResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers/{trigger_id}/deliveries"};
   }
 
   // Lists a project's secrets without their values.
@@ -2063,9 +2112,10 @@ message ComputeWorkload {
   string id = 1;
   string org_id = 2;
   string project_id = 3;
-  // service, job, or session
+  // service, job, session, or database
   string kind = 4;
-  // hosted_agent, http_service, batch_job, code_sandbox, or container_session
+  // hosted_agent, http_service, batch_job, code_sandbox, container_session, or
+  // managed_database
   string profile = 5;
   string name = 6;
   string status = 7;
@@ -2074,10 +2124,15 @@ message ComputeWorkload {
   google.protobuf.Timestamp updated_at = 10;
   uint64 revision = 11;
   string image = 12;
-  // Generated HTTPS address of a publicly invocable HTTP service.
+  // Generated HTTPS address of a publicly invocable HTTP service or database.
   string public_url = 13;
   // Platform services reachable at http://tarka, with profile defaults resolved.
   WorkloadAccess access = 14;
+  // Runtime attributes (lifecycle, resources, storage, topology) with profile
+  // defaults resolved.
+  WorkloadRuntime runtime = 15;
+  // Number of triggers attached to this workload.
+  int32 trigger_count = 16;
 }
 
 message ListComputeWorkloadsRequest {
@@ -2085,6 +2140,9 @@ message ListComputeWorkloadsRequest {
   string project_id = 2;
   int32 page_size = 3;
   string page_token = 4;
+  // When true, includes managed databases as managed_database compute
+  // workloads in the inventory.
+  bool include_databases = 5;
 }
 
 message ListComputeWorkloadsResponse {
@@ -2105,6 +2163,7 @@ message CreateComputeWorkloadRequest {
     CreateJobRequest batch_job = 3;
     CreateCodeSandboxRequest code_sandbox = 4;
     HTTPServiceSpec http_service = 5;
+    CreateManagedDatabaseRequest managed_database = 9;
   }
   // Project that owns the workload. Empty selects the organization's default
   // project for a new workload and keeps the project of an existing one.
@@ -2112,4 +2171,8 @@ message CreateComputeWorkloadRequest {
   // Platform services reachable at http://tarka. Omission applies the profile
   // defaults to a new workload and preserves the access of an existing one.
   WorkloadAccess access = 7;
+  // Editable runtime attribute overrides (lifecycle, resources, storage,
+  // topology). Omission applies profile defaults to a new workload and
+  // preserves overrides on an existing one.
+  WorkloadRuntime runtime = 8;
 }
