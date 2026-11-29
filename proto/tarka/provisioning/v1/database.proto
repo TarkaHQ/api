@@ -5,6 +5,7 @@ package tarka.provisioning.v1;
 
 import "google/protobuf/timestamp.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
+import "tarka/provisioning/v1/runtime.proto";
 
 option csharp_namespace = "Tarka.Provisioning.V1";
 option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
@@ -57,6 +58,11 @@ message ManagedDatabase {
   // on first write. Submitting a release or connecting a source selects
   // managed, where only releases change the schema.
   string schema_mode = 24;
+  // Resolved runtime attributes (always_on vs scale_to_zero, idle_timeout,
+  // CPU/RAM sizing) with database profile defaults applied.
+  WorkloadRuntime runtime = 25;
+  // Number of unified platform triggers targeting this database.
+  int32 trigger_count = 26;
 }
 message DatabaseSource {
   string repository_id = 1;
@@ -71,6 +77,9 @@ message CreateManagedDatabaseRequest {
   // Caller-generated UUID, reused when retrying creation.
   string request_id = 4;
   optional bool backups_enabled = 5;
+  // Optional runtime overrides (for example lifecycle.mode=ALWAYS_ON or custom
+  // idle_timeout_seconds / CPU / memory).
+  WorkloadRuntime runtime = 6;
 }
 message ListManagedDatabasesRequest {
   string org_id = 1;

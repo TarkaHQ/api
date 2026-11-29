@@ -1,0 +1,185 @@
+// Copyright 2026 Tarka
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package tarka.provisioning.v1;
+
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option csharp_namespace = "Tarka.Provisioning.V1";
+option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
+option java_multiple_files = true;
+option java_outer_classname = "TriggersProto";
+option java_package = "com.tarka.provisioning.v1";
+
+// TriggerKind classifies how a compute workload is automatically invoked or
+// woken.
+enum TriggerKind {
+  TRIGGER_KIND_UNSPECIFIED = 0;
+  // Fires on a UTC 5-field cron schedule.
+  TRIGGER_KIND_CRON = 1;
+  // Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.
+  TRIGGER_KIND_WEBHOOK = 2;
+  // Fires on committed Managed Database record events (create, update, delete).
+  TRIGGER_KIND_DATABASE_EVENT = 3;
+  // Fires on lifecycle events emitted by another workload in the same project.
+  TRIGGER_KIND_WORKLOAD_EVENT = 4;
+}
+
+// CronTriggerConfig schedules periodic invocation of any compute workload.
+message CronTriggerConfig {
+  // Standard 5-field UTC cron expression (minute hour day-of-month month
+  // day-of-week), for example "*/15 * * * *".
+  string expression = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    min_length: 9
+    max_length: 128
+  }];
+  // HTTP method for HTTP services and agent hosts. Defaults to POST.
+  string method = 2;
+  // Request path for HTTP services and agent hosts. Defaults to "/".
+  string path = 3;
+  // Optional JSON payload delivered in the request body or job event envelope.
+  string payload_json = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 65536}];
+}
+
+// WebhookTriggerConfig exposes a dedicated HTTP webhook endpoint that invokes,
+// starts, or wakes the target workload.
+message WebhookTriggerConfig {
+  // Path suffix matched on the trigger's webhook URL. Defaults to "/".
+  string path = 1;
+  // Allowed HTTP methods. Defaults to ["POST"].
+  repeated string methods = 2;
+  // Authentication mode: "public", "hmac_sha256", "bearer_org", or
+  // "project_user". Defaults to "hmac_sha256" when secret_name is set, else
+  // "bearer_org".
+  string auth_mode = 3;
+  // Name of a project secret holding the HMAC-SHA256 signing key (used when
+  // auth_mode is "hmac_sha256").
+  string secret_name = 4;
+  // Forwarded path for HTTP services and agent hosts. Defaults to "/".
+  string target_path = 5;
+}
+
+// DatabaseEventTriggerConfig subscribes a workload to Managed Database record
+// changes in the same project.
+message DatabaseEventTriggerConfig {
+  // Managed database ID in the same project.
+  string database_id = 1;
+  // Collection ID or name to observe.
+  string collection = 2;
+  // Record operation: "create", "update", or "delete".
+  string operation = 3;
+  // Execution phase: "after" (supported for every workload target) or "before"
+  // (synchronous validation hook, HTTP service targets only).
+  string phase = 4;
+  // Optional named handler path for HTTP service targets.
+  string handler = 5;
+}
+
+// WorkloadEventTriggerConfig chains a workload to lifecycle events emitted by
+// another workload in the same project.
+message WorkloadEventTriggerConfig {
+  // Source workload ID in the same project.
+  string source_workload_id = 1;
+  // Event type, such as "run.succeeded", "run.failed", or "custom".
+  string event_type = 2;
+}
+
+// WorkloadTrigger binds an event source (schedule, webhook, database event, or
+// workload event) to any compute workload or managed database.
+message WorkloadTrigger {
+  string id = 1;
+  string org_id = 2;
+  string project_id = 3;
+  string workload_id = 4;
+  // http_service, job, agent, sandbox, or database.
+  string workload_type = 5;
+  string name = 6;
+  TriggerKind kind = 7;
+  bool enabled = 8;
+  uint64 version = 9;
+  oneof config {
+    CronTriggerConfig cron = 10;
+    WebhookTriggerConfig webhook = 11;
+    DatabaseEventTriggerConfig database_event = 12;
+    WorkloadEventTriggerConfig workload_event = 13;
+  }
+  // Output only. Generated HTTPS endpoint for TRIGGER_KIND_WEBHOOK.
+  string webhook_url = 14;
+  google.protobuf.Timestamp next_fire_at = 15;
+  google.protobuf.Timestamp last_fired_at = 16;
+  string last_status = 17;
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
+}
+
+// TriggerDelivery records one scheduled or received trigger execution attempt.
+message TriggerDelivery {
+  string id = 1;
+  string trigger_id = 2;
+  // pending, running, succeeded, failed, or dead_letter.
+  string status = 3;
+  int32 attempts = 4;
+  int32 response_status = 5;
+  string error_code = 6;
+  google.protobuf.Timestamp scheduled_at = 7;
+  google.protobuf.Timestamp completed_at = 8;
+}
+
+message ListWorkloadTriggersRequest {
+  string org_id = 1;
+  string workload_id = 2;
+}
+
+message ListWorkloadTriggersResponse {
+  repeated WorkloadTrigger triggers = 1;
+}
+
+message CreateWorkloadTriggerRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string name = 3;
+  // Defaults to true when omitted.
+  optional bool enabled = 4;
+  oneof config {
+    CronTriggerConfig cron = 5;
+    WebhookTriggerConfig webhook = 6;
+    DatabaseEventTriggerConfig database_event = 7;
+    WorkloadEventTriggerConfig workload_event = 8;
+  }
+}
+
+message UpdateWorkloadTriggerRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string trigger_id = 3;
+  uint64 expected_version = 4;
+  optional bool enabled = 5;
+  optional string name = 6;
+  oneof config {
+    CronTriggerConfig cron = 7;
+    WebhookTriggerConfig webhook = 8;
+    DatabaseEventTriggerConfig database_event = 9;
+    WorkloadEventTriggerConfig workload_event = 10;
+  }
+}
+
+message DeleteWorkloadTriggerRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string trigger_id = 3;
+}
+
+message ListTriggerDeliveriesRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string trigger_id = 3;
+  // Defaults to 25 and is capped at 100.
+  int32 limit = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 100}];
+}
+
+message ListTriggerDeliveriesResponse {
+  repeated TriggerDelivery deliveries = 1;
+}

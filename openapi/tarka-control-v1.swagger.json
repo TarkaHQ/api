@@ -5601,6 +5601,13 @@
             "in": "query",
             "required": false,
             "type": "string"
+          },
+          {
+            "name": "include_databases",
+            "description": "When true, includes managed databases as managed_database compute\nworkloads in the inventory.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
           }
         ],
         "tags": [
@@ -5754,6 +5761,309 @@
             "schema": {
               "$ref": "#/definitions/ProvisioningServiceSetWorkloadAccessBody"
             }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runtime": {
+      "get": {
+        "summary": "Returns the runtime attributes (lifecycle, resources, storage, topology) of\na compute workload or managed database, with profile defaults resolved.",
+        "operationId": "ProvisioningService_GetWorkloadRuntime",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadRuntime"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "put": {
+        "summary": "Replaces a workload's runtime attribute overrides. Omitted fields revert to\nthe workload's product profile defaults.",
+        "operationId": "ProvisioningService_SetWorkloadRuntime",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadRuntime"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceSetWorkloadRuntimeBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers": {
+      "get": {
+        "summary": "Lists triggers attached to a compute workload or managed database.",
+        "operationId": "ProvisioningService_ListWorkloadTriggers",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListWorkloadTriggersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "post": {
+        "summary": "Attaches a cron, webhook, database-event, or workload-event trigger to a\ncompute workload or managed database.",
+        "operationId": "ProvisioningService_CreateWorkloadTrigger",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadTrigger"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceCreateWorkloadTriggerBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers/{trigger_id}": {
+      "delete": {
+        "summary": "Removes a trigger from a compute workload or managed database.",
+        "operationId": "ProvisioningService_DeleteWorkloadTrigger",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadTrigger"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "patch": {
+        "summary": "Updates an existing trigger's enabled flag, name, or configuration.",
+        "operationId": "ProvisioningService_UpdateWorkloadTrigger",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadTrigger"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceUpdateWorkloadTriggerBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/triggers/{trigger_id}/deliveries": {
+      "get": {
+        "summary": "Lists recent delivery attempts for one trigger, newest first.",
+        "operationId": "ProvisioningService_ListTriggerDeliveries",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTriggerDeliveriesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "limit",
+            "description": "Defaults to 25 and is capped at 100.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -10621,6 +10931,9 @@
         "http_service": {
           "$ref": "#/definitions/v1HTTPServiceSpec"
         },
+        "managed_database": {
+          "$ref": "#/definitions/v1CreateManagedDatabaseRequest"
+        },
         "project_id": {
           "type": "string",
           "description": "Project that owns the workload. Empty selects the organization's default\nproject for a new workload and keeps the project of an existing one."
@@ -10628,6 +10941,10 @@
         "access": {
           "$ref": "#/definitions/v1WorkloadAccess",
           "description": "Platform services reachable at http://tarka. Omission applies the profile\ndefaults to a new workload and preserves the access of an existing one."
+        },
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime",
+          "description": "Editable runtime attribute overrides (lifecycle, resources, storage,\ntopology). Omission applies profile defaults to a new workload and\npreserves overrides on an existing one."
         }
       }
     },
@@ -10767,6 +11084,10 @@
         },
         "backups_enabled": {
           "type": "boolean"
+        },
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime",
+          "description": "Optional runtime overrides (for example lifecycle.mode=ALWAYS_ON or custom\nidle_timeout_seconds / CPU / memory)."
         }
       }
     },
@@ -10807,6 +11128,30 @@
         }
       },
       "description": "CreateStorageCredentialRequest creates one access key scoped to a bucket."
+    },
+    "ProvisioningServiceCreateWorkloadTriggerBody": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Defaults to true when omitted."
+        },
+        "cron": {
+          "$ref": "#/definitions/v1CronTriggerConfig"
+        },
+        "webhook": {
+          "$ref": "#/definitions/v1WebhookTriggerConfig"
+        },
+        "database_event": {
+          "$ref": "#/definitions/v1DatabaseEventTriggerConfig"
+        },
+        "workload_event": {
+          "$ref": "#/definitions/v1WorkloadEventTriggerConfig"
+        }
+      }
     },
     "ProvisioningServiceInvokeHTTPServiceBody": {
       "type": "object",
@@ -11010,6 +11355,24 @@
       },
       "description": "Replaces the workload's access. Omitted capabilities return to their\nprofile defaults."
     },
+    "ProvisioningServiceSetWorkloadRuntimeBody": {
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime"
+        },
+        "expected_version": {
+          "type": "string",
+          "format": "uint64",
+          "description": "The version last read. Zero replaces pure profile defaults only."
+        },
+        "accepted_quote_id": {
+          "type": "string",
+          "description": "Optional accepted compute quote when changing billable resource sizing or\nenabling always_on mode on quoted products."
+        }
+      },
+      "description": "SetWorkloadRuntimeRequest replaces a workload's runtime overrides. Omitted\nfields return to the workload's product profile defaults."
+    },
     "ProvisioningServiceStartAgentHostRegistryTestBody": {
       "type": "object",
       "properties": {
@@ -11173,6 +11536,33 @@
         }
       },
       "description": "UpdateSpendLimitsRequest replaces every spend limit of an organization.\nAmounts are microcents of currency: one unit is 0.00000001 of it. A limit\nmay be zero, which stops all priced usage it applies to, and at most\n1,000,000,000,000,000 (10 million in the currency)."
+    },
+    "ProvisioningServiceUpdateWorkloadTriggerBody": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cron": {
+          "$ref": "#/definitions/v1CronTriggerConfig"
+        },
+        "webhook": {
+          "$ref": "#/definitions/v1WebhookTriggerConfig"
+        },
+        "database_event": {
+          "$ref": "#/definitions/v1DatabaseEventTriggerConfig"
+        },
+        "workload_event": {
+          "$ref": "#/definitions/v1WorkloadEventTriggerConfig"
+        }
+      }
     },
     "ProvisioningServiceUploadAgentHostSecretsBody": {
       "type": "object",
@@ -12513,11 +12903,11 @@
         },
         "kind": {
           "type": "string",
-          "title": "service, job, or session"
+          "title": "service, job, session, or database"
         },
         "profile": {
           "type": "string",
-          "title": "hosted_agent, http_service, batch_job, code_sandbox, or container_session"
+          "title": "hosted_agent, http_service, batch_job, code_sandbox, container_session, or\nmanaged_database"
         },
         "name": {
           "type": "string"
@@ -12544,11 +12934,20 @@
         },
         "public_url": {
           "type": "string",
-          "description": "Generated HTTPS address of a publicly invocable HTTP service."
+          "description": "Generated HTTPS address of a publicly invocable HTTP service or database."
         },
         "access": {
           "$ref": "#/definitions/v1WorkloadAccess",
           "description": "Platform services reachable at http://tarka, with profile defaults resolved."
+        },
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime",
+          "description": "Runtime attributes (lifecycle, resources, storage, topology) with profile\ndefaults resolved."
+        },
+        "trigger_count": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Number of triggers attached to this workload."
         }
       },
       "description": "Stable inventory metadata. IDs are shared with the corresponding profile API."
@@ -13129,6 +13528,31 @@
       },
       "description": "CreateJobRequest defines desired state for a finite-duration container job."
     },
+    "v1CreateManagedDatabaseRequest": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Caller-generated UUID, reused when retrying creation."
+        },
+        "backups_enabled": {
+          "type": "boolean"
+        },
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime",
+          "description": "Optional runtime overrides (for example lifecycle.mode=ALWAYS_ON or custom\nidle_timeout_seconds / CPU / memory)."
+        }
+      }
+    },
     "v1CreateOAuthClientRequest": {
       "type": "object",
       "properties": {
@@ -13274,6 +13698,31 @@
         }
       }
     },
+    "v1CronTriggerConfig": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string",
+          "description": "Standard 5-field UTC cron expression (minute hour day-of-month month\nday-of-week), for example \"*/15 * * * *\".",
+          "maxLength": 128,
+          "minLength": 9
+        },
+        "method": {
+          "type": "string",
+          "description": "HTTP method for HTTP services and agent hosts. Defaults to POST."
+        },
+        "path": {
+          "type": "string",
+          "description": "Request path for HTTP services and agent hosts. Defaults to \"/\"."
+        },
+        "payload_json": {
+          "type": "string",
+          "description": "Optional JSON payload delivered in the request body or job event envelope.",
+          "maxLength": 65536
+        }
+      },
+      "description": "CronTriggerConfig schedules periodic invocation of any compute workload."
+    },
     "v1CurrentUser": {
       "type": "object",
       "properties": {
@@ -13329,6 +13778,32 @@
           "description": "Any of read, write, and subscribe."
         }
       }
+    },
+    "v1DatabaseEventTriggerConfig": {
+      "type": "object",
+      "properties": {
+        "database_id": {
+          "type": "string",
+          "description": "Managed database ID in the same project."
+        },
+        "collection": {
+          "type": "string",
+          "description": "Collection ID or name to observe."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Record operation: \"create\", \"update\", or \"delete\"."
+        },
+        "phase": {
+          "type": "string",
+          "description": "Execution phase: \"after\" (supported for every workload target) or \"before\"\n(synchronous validation hook, HTTP service targets only)."
+        },
+        "handler": {
+          "type": "string",
+          "description": "Optional named handler path for HTTP service targets."
+        }
+      },
+      "description": "DatabaseEventTriggerConfig subscribes a workload to Managed Database record\nchanges in the same project."
     },
     "v1DatabaseHealth": {
       "type": "object",
@@ -14963,6 +15438,18 @@
         }
       }
     },
+    "v1ListTriggerDeliveriesResponse": {
+      "type": "object",
+      "properties": {
+        "deliveries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TriggerDelivery"
+          }
+        }
+      }
+    },
     "v1ListUsageEventsResponse": {
       "type": "object",
       "properties": {
@@ -14975,6 +15462,18 @@
         }
       },
       "description": "ListUsageEventsResponse contains records in newest-first order."
+    },
+    "v1ListWorkloadTriggersResponse": {
+      "type": "object",
+      "properties": {
+        "triggers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1WorkloadTrigger"
+          }
+        }
+      }
     },
     "v1ListWorkspacesResponse": {
       "type": "object",
@@ -15147,6 +15646,15 @@
         "schema_mode": {
           "type": "string",
           "description": "implicit or managed. An implicit database creates collections and fields\non first write. Submitting a release or connecting a source selects\nmanaged, where only releases change the schema."
+        },
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime",
+          "description": "Resolved runtime attributes (always_on vs scale_to_zero, idle_timeout,\nCPU/RAM sizing) with database profile defaults applied."
+        },
+        "trigger_count": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Number of unified platform triggers targeting this database."
         }
       },
       "description": "A project-owned, single-writer embedded Turso database."
@@ -16566,6 +17074,53 @@
         }
       }
     },
+    "v1TriggerDelivery": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "trigger_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "pending, running, succeeded, failed, or dead_letter."
+        },
+        "attempts": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "response_status": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "error_code": {
+          "type": "string"
+        },
+        "scheduled_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "TriggerDelivery records one scheduled or received trigger execution attempt."
+    },
+    "v1TriggerKind": {
+      "type": "string",
+      "enum": [
+        "TRIGGER_KIND_UNSPECIFIED",
+        "TRIGGER_KIND_CRON",
+        "TRIGGER_KIND_WEBHOOK",
+        "TRIGGER_KIND_DATABASE_EVENT",
+        "TRIGGER_KIND_WORKLOAD_EVENT"
+      ],
+      "default": "TRIGGER_KIND_UNSPECIFIED",
+      "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires on committed Managed Database record events (create, update, delete).\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
+    },
     "v1UploadConnectionSecretResponse": {
       "type": "object",
       "properties": {
@@ -16798,6 +17353,35 @@
       },
       "description": "UsageSummary aggregates metering over a half-open UTC time interval."
     },
+    "v1WebhookTriggerConfig": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Path suffix matched on the trigger's webhook URL. Defaults to \"/\"."
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Allowed HTTP methods. Defaults to [\"POST\"]."
+        },
+        "auth_mode": {
+          "type": "string",
+          "description": "Authentication mode: \"public\", \"hmac_sha256\", \"bearer_org\", or\n\"project_user\". Defaults to \"hmac_sha256\" when secret_name is set, else\n\"bearer_org\"."
+        },
+        "secret_name": {
+          "type": "string",
+          "description": "Name of a project secret holding the HMAC-SHA256 signing key (used when\nauth_mode is \"hmac_sha256\")."
+        },
+        "target_path": {
+          "type": "string",
+          "description": "Forwarded path for HTTP services and agent hosts. Defaults to \"/\"."
+        }
+      },
+      "description": "WebhookTriggerConfig exposes a dedicated HTTP webhook endpoint that invokes,\nstarts, or wakes the target workload."
+    },
     "v1WorkloadAccess": {
       "type": "object",
       "properties": {
@@ -16920,6 +17504,20 @@
       },
       "description": "Project secrets at http://tarka/environment and\nhttp://tarka/secrets/{name}. Disabled for every profile until enabled. The\nplatform reads a secret when the workload asks for it and never writes it\ninto the workload's configuration."
     },
+    "v1WorkloadEventTriggerConfig": {
+      "type": "object",
+      "properties": {
+        "source_workload_id": {
+          "type": "string",
+          "description": "Source workload ID in the same project."
+        },
+        "event_type": {
+          "type": "string",
+          "description": "Event type, such as \"run.succeeded\", \"run.failed\", or \"custom\"."
+        }
+      },
+      "description": "WorkloadEventTriggerConfig chains a workload to lifecycle events emitted by\nanother workload in the same project."
+    },
     "v1WorkloadGatewayAccess": {
       "type": "object",
       "properties": {
@@ -16999,6 +17597,111 @@
       },
       "description": "Model access at http://tarka/v1."
     },
+    "v1WorkloadLifecycle": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/definitions/v1WorkloadLifecycleMode"
+        },
+        "idle_timeout_seconds": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Seconds without activity before scaling to zero when mode is SCALE_TO_ZERO.\nBounds: 10..3600 (30..3600 for multi-container Compose stacks).",
+          "maximum": 3600,
+          "minimum": 10
+        },
+        "max_lifetime_seconds": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Maximum lifetime in seconds for SESSION or RUN_TO_COMPLETION runs (0 means\nunlimited, governed by renewable prepaid leases). Bounds: 0..86400.",
+          "maximum": 86400
+        },
+        "min_replicas": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Minimum warm/active replicas. Forced to \u003e=1 when mode is ALWAYS_ON and 0\nwhen mode is SCALE_TO_ZERO. Bounds: 0..4.",
+          "maximum": 4
+        },
+        "max_replicas": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Maximum active replicas or concurrent job runs. Managed databases and\nworkloads mounting ReadWriteOnce volumes are pinned to 1. Bounds: 1..10.",
+          "maximum": 10,
+          "minimum": 1
+        },
+        "max_concurrency": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Maximum simultaneous in-flight HTTP requests per replica for HTTP services.\nDefaults to 1 so single-threaded handlers stay isolated unless raised.\nBounds: 1..64.",
+          "maximum": 64,
+          "minimum": 1
+        }
+      },
+      "description": "WorkloadLifecycle controls wake, idle shutdown, lifetime, concurrency, and\nreplica bounds for a compute workload. Omitted fields use the profile's\ndefaults."
+    },
+    "v1WorkloadLifecycleMode": {
+      "type": "string",
+      "enum": [
+        "WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED",
+        "WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON",
+        "WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO",
+        "WORKLOAD_LIFECYCLE_MODE_SESSION",
+        "WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION"
+      ],
+      "default": "WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED",
+      "description": "WorkloadLifecycleMode controls when and how long a compute workload runs.\nEach product profile provides a default mode that callers may override.\n\n - WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON: Keeps at least min_replicas running continuously using renewable prepaid\nleases. Default for hosted_agent; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO: Starts on demand (request, trigger, or wake) and scales to zero after\nidle_timeout_seconds without activity. Default for http_service and\nmanaged_database; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SESSION: Runs an interactive session up to max_lifetime_seconds. Default for\ncode_sandbox and container_session.\n - WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION: Runs once to completion and retains exit status and logs. Default for\nbatch_job."
+    },
+    "v1WorkloadResources": {
+      "type": "object",
+      "properties": {
+        "cpu_millis": {
+          "type": "integer",
+          "format": "int64",
+          "description": "CPU limit in millicores. Bounds: 250..16000 (250..6000 on sandbox/job/db\npools).",
+          "maximum": 16000,
+          "minimum": 250
+        },
+        "memory_mib": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Memory limit in MiB. Bounds: 128..65536 (128..32768 on sandbox/job pools).",
+          "maximum": 65536,
+          "minimum": 128
+        },
+        "ephemeral_storage_mib": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Ephemeral scratch space in MiB. Bounds: 64..32768.",
+          "maximum": 32768,
+          "minimum": 64
+        }
+      },
+      "description": "WorkloadResources overrides CPU, memory, and ephemeral scratch bounds for a\nworkload. Omitted fields use the product profile's default allocation."
+    },
+    "v1WorkloadRuntime": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "format": "uint64",
+          "description": "Output only. Zero while the workload still uses pure profile defaults.",
+          "readOnly": true
+        },
+        "lifecycle": {
+          "$ref": "#/definitions/v1WorkloadLifecycle"
+        },
+        "resources": {
+          "$ref": "#/definitions/v1WorkloadResources"
+        },
+        "storage": {
+          "$ref": "#/definitions/v1WorkloadStorageConfig"
+        },
+        "topology": {
+          "$ref": "#/definitions/v1WorkloadTopology"
+        }
+      },
+      "description": "WorkloadRuntime describes the editable runtime attributes shared across\nevery compute product surface (sandboxes, agent hosts, functions, batch jobs,\nand managed databases). Profile defaults apply to any unset field."
+    },
     "v1WorkloadStorageAccess": {
       "type": "object",
       "properties": {
@@ -17016,6 +17719,23 @@
       },
       "description": "Object access at http://tarka/storage/{bucket}. Disabled for every profile\nuntil enabled. The platform signs each call with a credential limited to\nthe granted bucket; the workload never receives one."
     },
+    "v1WorkloadStorageConfig": {
+      "type": "object",
+      "properties": {
+        "volumes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1WorkloadVolume"
+          }
+        },
+        "clear_volumes": {
+          "type": "boolean",
+          "description": "Set true on replacement to explicitly clear all persistent volumes back to\nnone (distinguishing empty from omitted)."
+        }
+      },
+      "description": "WorkloadStorageConfig configures persistent volumes attached to a workload."
+    },
     "v1WorkloadStorageGrant": {
       "type": "object",
       "properties": {
@@ -17031,6 +17751,157 @@
           "description": "read (get, list, and presigned downloads) or write (put, delete, and\npresigned uploads)."
         }
       }
+    },
+    "v1WorkloadTopology": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/definitions/v1WorkloadTopologyMode"
+        },
+        "compose_yaml": {
+          "type": "string",
+          "description": "Docker Compose YAML used when mode is WORKLOAD_TOPOLOGY_MODE_COMPOSE."
+        },
+        "public_service": {
+          "type": "string",
+          "description": "Compose service name that receives public HTTP ingress when mode is COMPOSE."
+        },
+        "public_port": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Container port exposed for public HTTP ingress.",
+          "maximum": 65535
+        },
+        "public_http": {
+          "type": "boolean",
+          "description": "Whether a generated HTTPS *.tarka.run endpoint is published for this\nworkload."
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Entrypoint/command override for single-container workloads."
+        },
+        "clear_command": {
+          "type": "boolean",
+          "description": "Set true on replacement to clear an overridden command back to image\ndefaults."
+        }
+      },
+      "description": "WorkloadTopology configures container topology, ingress visibility, and\nentrypoint overrides."
+    },
+    "v1WorkloadTopologyMode": {
+      "type": "string",
+      "enum": [
+        "WORKLOAD_TOPOLOGY_MODE_UNSPECIFIED",
+        "WORKLOAD_TOPOLOGY_MODE_SINGLE_CONTAINER",
+        "WORKLOAD_TOPOLOGY_MODE_COMPOSE"
+      ],
+      "default": "WORKLOAD_TOPOLOGY_MODE_UNSPECIFIED",
+      "description": "WorkloadTopologyMode controls whether a workload runs as a single container\nor a multi-container Compose stack.\n\n - WORKLOAD_TOPOLOGY_MODE_SINGLE_CONTAINER: Single hardened container. Default for code_sandbox, container_session,\nhttp_service, batch_job, and managed_database.\n - WORKLOAD_TOPOLOGY_MODE_COMPOSE: Multi-container Compose stack in an isolated workload namespace. Default\nfor hosted_agent; selectable on sandboxes, functions, and batch jobs."
+    },
+    "v1WorkloadTrigger": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "org_id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "workload_id": {
+          "type": "string"
+        },
+        "workload_type": {
+          "type": "string",
+          "description": "http_service, job, agent, sandbox, or database."
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/v1TriggerKind"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "cron": {
+          "$ref": "#/definitions/v1CronTriggerConfig"
+        },
+        "webhook": {
+          "$ref": "#/definitions/v1WebhookTriggerConfig"
+        },
+        "database_event": {
+          "$ref": "#/definitions/v1DatabaseEventTriggerConfig"
+        },
+        "workload_event": {
+          "$ref": "#/definitions/v1WorkloadEventTriggerConfig"
+        },
+        "webhook_url": {
+          "type": "string",
+          "description": "Output only. Generated HTTPS endpoint for TRIGGER_KIND_WEBHOOK.",
+          "readOnly": true
+        },
+        "next_fire_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_fired_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_status": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "WorkloadTrigger binds an event source (schedule, webhook, database event, or\nworkload event) to any compute workload or managed database."
+    },
+    "v1WorkloadVolume": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "URL-safe volume name unique within the workload.",
+          "maxLength": 48,
+          "minLength": 1
+        },
+        "mount_path": {
+          "type": "string",
+          "description": "Absolute mount path inside the workload container (for example /data).",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "size_mib": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Volume capacity in MiB. Bounds: 128..1048576 (1 TiB).",
+          "maximum": 1048576,
+          "minimum": 128
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "retain_on_sleep": {
+          "type": "boolean",
+          "description": "When true, the volume is retained while the workload sleeps or stops until\nthe workload itself is deleted."
+        }
+      },
+      "description": "WorkloadVolume declares a persistent encrypted volume mounted into a\nworkload. Mounting a ReadWriteOnce volume pins max_replicas to 1."
     },
     "v1Workspace": {
       "type": "object",

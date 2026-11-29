@@ -1,0 +1,188 @@
+// Copyright 2026 Tarka
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package tarka.provisioning.v1;
+
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option csharp_namespace = "Tarka.Provisioning.V1";
+option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
+option java_multiple_files = true;
+option java_outer_classname = "RuntimeProto";
+option java_package = "com.tarka.provisioning.v1";
+
+// WorkloadLifecycleMode controls when and how long a compute workload runs.
+// Each product profile provides a default mode that callers may override.
+enum WorkloadLifecycleMode {
+  WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED = 0;
+  // Keeps at least min_replicas running continuously using renewable prepaid
+  // leases. Default for hosted_agent; available on every compute surface.
+  WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON = 1;
+  // Starts on demand (request, trigger, or wake) and scales to zero after
+  // idle_timeout_seconds without activity. Default for http_service and
+  // managed_database; available on every compute surface.
+  WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO = 2;
+  // Runs an interactive session up to max_lifetime_seconds. Default for
+  // code_sandbox and container_session.
+  WORKLOAD_LIFECYCLE_MODE_SESSION = 3;
+  // Runs once to completion and retains exit status and logs. Default for
+  // batch_job.
+  WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION = 4;
+}
+
+// WorkloadTopologyMode controls whether a workload runs as a single container
+// or a multi-container Compose stack.
+enum WorkloadTopologyMode {
+  WORKLOAD_TOPOLOGY_MODE_UNSPECIFIED = 0;
+  // Single hardened container. Default for code_sandbox, container_session,
+  // http_service, batch_job, and managed_database.
+  WORKLOAD_TOPOLOGY_MODE_SINGLE_CONTAINER = 1;
+  // Multi-container Compose stack in an isolated workload namespace. Default
+  // for hosted_agent; selectable on sandboxes, functions, and batch jobs.
+  WORKLOAD_TOPOLOGY_MODE_COMPOSE = 2;
+}
+
+// WorkloadLifecycle controls wake, idle shutdown, lifetime, concurrency, and
+// replica bounds for a compute workload. Omitted fields use the profile's
+// defaults.
+message WorkloadLifecycle {
+  WorkloadLifecycleMode mode = 1;
+  // Seconds without activity before scaling to zero when mode is SCALE_TO_ZERO.
+  // Bounds: 10..3600 (30..3600 for multi-container Compose stacks).
+  optional int32 idle_timeout_seconds = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 10
+    maximum: 3600
+  }];
+  // Maximum lifetime in seconds for SESSION or RUN_TO_COMPLETION runs (0 means
+  // unlimited, governed by renewable prepaid leases). Bounds: 0..86400.
+  optional int32 max_lifetime_seconds = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 86400
+  }];
+  // Minimum warm/active replicas. Forced to >=1 when mode is ALWAYS_ON and 0
+  // when mode is SCALE_TO_ZERO. Bounds: 0..4.
+  optional int32 min_replicas = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 4
+  }];
+  // Maximum active replicas or concurrent job runs. Managed databases and
+  // workloads mounting ReadWriteOnce volumes are pinned to 1. Bounds: 1..10.
+  optional int32 max_replicas = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 1
+    maximum: 10
+  }];
+  // Maximum simultaneous in-flight HTTP requests per replica for HTTP services.
+  // Defaults to 1 so single-threaded handlers stay isolated unless raised.
+  // Bounds: 1..64.
+  optional int32 max_concurrency = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 1
+    maximum: 64
+  }];
+}
+
+// WorkloadResources overrides CPU, memory, and ephemeral scratch bounds for a
+// workload. Omitted fields use the product profile's default allocation.
+message WorkloadResources {
+  // CPU limit in millicores. Bounds: 250..16000 (250..6000 on sandbox/job/db
+  // pools).
+  optional uint32 cpu_millis = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 250
+    maximum: 16000
+  }];
+  // Memory limit in MiB. Bounds: 128..65536 (128..32768 on sandbox/job pools).
+  optional uint32 memory_mib = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 128
+    maximum: 65536
+  }];
+  // Ephemeral scratch space in MiB. Bounds: 64..32768.
+  optional uint32 ephemeral_storage_mib = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 64
+    maximum: 32768
+  }];
+}
+
+// WorkloadVolume declares a persistent encrypted volume mounted into a
+// workload. Mounting a ReadWriteOnce volume pins max_replicas to 1.
+message WorkloadVolume {
+  // URL-safe volume name unique within the workload.
+  string name = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    min_length: 1
+    max_length: 48
+  }];
+  // Absolute mount path inside the workload container (for example /data).
+  string mount_path = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    min_length: 1
+    max_length: 256
+  }];
+  // Volume capacity in MiB. Bounds: 128..1048576 (1 TiB).
+  uint32 size_mib = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 128
+    maximum: 1048576
+  }];
+  bool read_only = 4;
+  // When true, the volume is retained while the workload sleeps or stops until
+  // the workload itself is deleted.
+  bool retain_on_sleep = 5;
+}
+
+// WorkloadStorageConfig configures persistent volumes attached to a workload.
+message WorkloadStorageConfig {
+  repeated WorkloadVolume volumes = 1;
+  // Set true on replacement to explicitly clear all persistent volumes back to
+  // none (distinguishing empty from omitted).
+  bool clear_volumes = 2;
+}
+
+// WorkloadTopology configures container topology, ingress visibility, and
+// entrypoint overrides.
+message WorkloadTopology {
+  WorkloadTopologyMode mode = 1;
+  // Docker Compose YAML used when mode is WORKLOAD_TOPOLOGY_MODE_COMPOSE.
+  optional string compose_yaml = 2;
+  // Compose service name that receives public HTTP ingress when mode is COMPOSE.
+  optional string public_service = 3;
+  // Container port exposed for public HTTP ingress.
+  optional uint32 public_port = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 65535}];
+  // Whether a generated HTTPS *.tarka.run endpoint is published for this
+  // workload.
+  optional bool public_http = 5;
+  // Entrypoint/command override for single-container workloads.
+  repeated string command = 6;
+  // Set true on replacement to clear an overridden command back to image
+  // defaults.
+  bool clear_command = 7;
+}
+
+// WorkloadRuntime describes the editable runtime attributes shared across
+// every compute product surface (sandboxes, agent hosts, functions, batch jobs,
+// and managed databases). Profile defaults apply to any unset field.
+message WorkloadRuntime {
+  // Output only. Zero while the workload still uses pure profile defaults.
+  uint64 version = 1;
+  WorkloadLifecycle lifecycle = 2;
+  WorkloadResources resources = 3;
+  WorkloadStorageConfig storage = 4;
+  WorkloadTopology topology = 5;
+}
+
+// GetWorkloadRuntimeRequest reads the resolved runtime configuration of a
+// compute workload or managed database.
+message GetWorkloadRuntimeRequest {
+  string org_id = 1;
+  string workload_id = 2;
+}
+
+// SetWorkloadRuntimeRequest replaces a workload's runtime overrides. Omitted
+// fields return to the workload's product profile defaults.
+message SetWorkloadRuntimeRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  WorkloadRuntime runtime = 3;
+  // The version last read. Zero replaces pure profile defaults only.
+  uint64 expected_version = 4;
+  // Optional accepted compute quote when changing billable resource sizing or
+  // enabling always_on mode on quoted products.
+  string accepted_quote_id = 5;
+}
