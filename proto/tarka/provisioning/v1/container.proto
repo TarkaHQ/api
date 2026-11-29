@@ -47,7 +47,8 @@ message ListContainerTemplatesResponse {
 message HTTPServiceSpec {
   string name = 1;
   ContainerSource container = 2;
-  // One active replica per service. Zero selects 60 idle seconds.
+  // Zero selects 60 idle seconds. The service defaults to one replica.
+  // WorkloadRuntime can configure replica limits and per-replica concurrency.
   int32 idle_timeout_seconds = 3;
   // Bind an update to the currently deployed revision. Zero creates a service.
   uint64 expected_revision = 4;

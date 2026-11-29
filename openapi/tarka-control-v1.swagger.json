@@ -14440,7 +14440,7 @@
         "idle_timeout_seconds": {
           "type": "integer",
           "format": "int32",
-          "description": "One active replica per service. Zero selects 60 idle seconds."
+          "description": "Zero selects 60 idle seconds. The service defaults to one replica.\nWorkloadRuntime can configure replica limits and per-replica concurrency."
         },
         "expected_revision": {
           "type": "string",
@@ -17774,7 +17774,7 @@
         },
         "public_http": {
           "type": "boolean",
-          "description": "Whether the Function, Agent Host, or Managed Database publishes its\ngenerated HTTPS *.tarka.run endpoint."
+          "description": "Whether the workload publishes its generated HTTPS endpoint. Functions\nand Managed Databases use *.tarka.run. Agent Hosts use *.tarka.site."
         },
         "command": {
           "type": "array",

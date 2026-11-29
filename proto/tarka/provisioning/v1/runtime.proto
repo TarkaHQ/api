@@ -156,8 +156,8 @@ message WorkloadTopology {
   optional string public_service = 3;
   // Container port exposed for public HTTP ingress.
   optional uint32 public_port = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 65535}];
-  // Whether the Function, Agent Host, or Managed Database publishes its
-  // generated HTTPS *.tarka.run endpoint.
+  // Whether the workload publishes its generated HTTPS endpoint. Functions
+  // and Managed Databases use *.tarka.run. Agent Hosts use *.tarka.site.
   optional bool public_http = 5;
   // Entrypoint/command override for single-container Functions and Batch Jobs.
   // A Sandbox receives commands through its authenticated execution API.
