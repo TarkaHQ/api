@@ -17119,7 +17119,7 @@
         "TRIGGER_KIND_WORKLOAD_EVENT"
       ],
       "default": "TRIGGER_KIND_UNSPECIFIED",
-      "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires on committed Managed Database record events (create, update, delete).\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
+      "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires before or after a Managed Database record create, update, or delete.\nA before hook runs synchronously. An after hook follows a committed write.\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
     },
     "v1UploadConnectionSecretResponse": {
       "type": "object",
@@ -17513,7 +17513,7 @@
         },
         "event_type": {
           "type": "string",
-          "description": "Event type, such as \"run.succeeded\", \"run.failed\", or \"custom\"."
+          "description": "Lifecycle event emitted by the source workload. Jobs and Sandboxes emit\nrun.running, run.succeeded, run.failed, run.cancelled, and run.expired.\nFunctions emit run.succeeded and run.failed. Sandboxes, Agent Hosts, and\nManaged Databases also emit workload.\u003cstate\u003e for their lifecycle\ntransitions, such as workload.ready."
         }
       },
       "description": "WorkloadEventTriggerConfig chains a workload to lifecycle events emitted by\nanother workload in the same project."
@@ -17606,14 +17606,14 @@
         "idle_timeout_seconds": {
           "type": "integer",
           "format": "int32",
-          "description": "Seconds without activity before scaling to zero when mode is SCALE_TO_ZERO.\nBounds: 10..3600 (30..3600 for multi-container Compose stacks).",
+          "description": "Seconds without activity before scaling to zero when mode is SCALE_TO_ZERO.\nAn on-demand Batch Job releases its allocation when the run finishes.\nBounds: 10..3600 (30..3600 for multi-container Compose stacks).",
           "maximum": 3600,
           "minimum": 10
         },
         "max_lifetime_seconds": {
           "type": "integer",
           "format": "int32",
-          "description": "Maximum lifetime in seconds for SESSION or RUN_TO_COMPLETION runs (0 means\nunlimited, governed by renewable prepaid leases). Bounds: 0..86400.",
+          "description": "Maximum lifetime in seconds for a session or run. Zero permits renewable\nSandbox sessions. Each Batch Job run requires a bounded reservation with\na positive timeout. Continuous Jobs start separately funded successors.\nBounds: 0..86400.",
           "maximum": 86400
         },
         "min_replicas": {
@@ -17625,7 +17625,7 @@
         "max_replicas": {
           "type": "integer",
           "format": "int32",
-          "description": "Maximum active replicas or concurrent job runs. Managed databases and\nworkloads mounting ReadWriteOnce volumes are pinned to 1. Bounds: 1..10.",
+          "description": "Maximum active Function replicas or concurrent Batch Job runs. A Sandbox\nID, an Agent Host, a Managed Database, and any workload mounting a\nReadWriteOnce volume each have one active allocation. Bounds: 1..10.",
           "maximum": 10,
           "minimum": 1
         },
@@ -17649,7 +17649,7 @@
         "WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION"
       ],
       "default": "WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED",
-      "description": "WorkloadLifecycleMode controls when and how long a compute workload runs.\nEach product profile provides a default mode that callers may override.\n\n - WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON: Keeps at least min_replicas running continuously using renewable prepaid\nleases. Default for hosted_agent; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO: Starts on demand (request, trigger, or wake) and scales to zero after\nidle_timeout_seconds without activity. Default for http_service and\nmanaged_database; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SESSION: Runs an interactive session up to max_lifetime_seconds. Default for\ncode_sandbox and container_session.\n - WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION: Runs once to completion and retains exit status and logs. Default for\nbatch_job."
+      "description": "WorkloadLifecycleMode controls when and how long a compute workload runs.\nEach product profile provides a default mode that callers may override.\n\n - WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON: Maintains min_replicas using prepaid compute. Each completed Batch Job\nrun is replaced through fresh quote and credit admission. A US Sandbox\nstarts a new process when its five-minute regional allocation expires.\nDefault for hosted_agent; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO: Starts on demand (request, trigger, or wake) and scales to zero after\nidle_timeout_seconds without activity. Default for http_service and\nmanaged_database; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SESSION: Runs an interactive session up to max_lifetime_seconds. Default for\ncode_sandbox and container_session.\n - WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION: Runs once to completion and retains exit status and logs. Default for\nbatch_job."
     },
     "v1WorkloadResources": {
       "type": "object",
@@ -17734,7 +17734,7 @@
           "description": "Set true on replacement to explicitly clear all persistent volumes back to\nnone (distinguishing empty from omitted)."
         }
       },
-      "description": "WorkloadStorageConfig configures persistent volumes attached to a workload."
+      "description": "WorkloadStorageConfig configures persistent volumes for EU Sandboxes and\nFunctions. Batch Jobs have ephemeral scratch per run. Agent Hosts manage\nnamed volumes in their Compose revision. The database fleet manages its\nencrypted data volume."
     },
     "v1WorkloadStorageGrant": {
       "type": "object",
@@ -17760,11 +17760,11 @@
         },
         "compose_yaml": {
           "type": "string",
-          "description": "Docker Compose YAML used when mode is WORKLOAD_TOPOLOGY_MODE_COMPOSE."
+          "description": "Docker Compose YAML for a Sandbox, Function, or Batch Job. Agent Hosts\nmanage Compose, named volumes, and secrets together in their own revision."
         },
         "public_service": {
           "type": "string",
-          "description": "Compose service name that receives public HTTP ingress when mode is COMPOSE."
+          "description": "Selects the HTTP service in a Compose Function or the primary result\nprocess in a Compose Batch Job."
         },
         "public_port": {
           "type": "integer",
@@ -17774,14 +17774,14 @@
         },
         "public_http": {
           "type": "boolean",
-          "description": "Whether a generated HTTPS *.tarka.run endpoint is published for this\nworkload."
+          "description": "Whether the Function, Agent Host, or Managed Database publishes its\ngenerated HTTPS *.tarka.run endpoint."
         },
         "command": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Entrypoint/command override for single-container workloads."
+          "description": "Entrypoint/command override for single-container Functions and Batch Jobs.\nA Sandbox receives commands through its authenticated execution API."
         },
         "clear_command": {
           "type": "boolean",
