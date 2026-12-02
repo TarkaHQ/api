@@ -1975,8 +1975,16 @@ message CreateAgentHostTerminalRequest {
   // auto selects bash when available and otherwise sh. Also accepts sh or bash.
   string shell = 5;
   // Terminal dimensions: 20..400 columns and 5..200 rows; zero uses 100x30.
-  uint32 cols = 6;
-  uint32 rows = 7;
+  uint32 cols = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 400
+    description: "Terminal width in columns. Zero uses the 100-column default; a nonzero value must be 20..400."
+  }];
+  uint32 rows = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 200
+    description: "Terminal height in rows. Zero uses the 30-row default; a nonzero value must be 5..200."
+  }];
 }
 
 // AgentHostTerminal contains no reusable infrastructure credential. The opaque
@@ -1995,13 +2003,21 @@ message ReadAgentHostTerminalRequest {
   string terminal_id = 3;
   uint64 offset = 4;
   // Zero returns immediately; maximum 20 seconds.
-  uint32 wait_seconds = 5;
+  uint32 wait_seconds = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 20
+    description: "Seconds to wait for new output. Zero returns immediately; the maximum is 20. Bounds: 0..20."
+  }];
 }
 
 // AgentHostTerminalOutput contains at most 64 KiB of raw PTY output. REST bytes
 // are base64 encoded; clients must not interpret output as HTML or log it.
 message AgentHostTerminalOutput {
-  bytes data = 1;
+  // At most 64 KiB per message; the retained session buffer is capped at 64 MiB.
+  bytes data = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    max_length: 65536
+    description: "Raw PTY output bytes, base64 encoded over REST. At most 64 KiB per message; the retained session buffer is capped at 64 MiB."
+  }];
   uint64 next_offset = 2;
   bool output_lost = 3;
   bool closed = 4;
@@ -2015,11 +2031,23 @@ message WriteAgentHostTerminalRequest {
   string org_id = 1;
   string agent_host_id = 2;
   string terminal_id = 3;
-  bytes data = 4;
+  // At most 16 KiB of raw input per write.
+  bytes data = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    max_length: 16384
+    description: "Raw input bytes, base64 encoded over REST. At most 16 KiB per write."
+  }];
   uint64 input_sequence = 5;
   // Both zero preserves the current size; otherwise the create bounds apply.
-  uint32 cols = 6;
-  uint32 rows = 7;
+  uint32 cols = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 400
+    description: "Terminal width in columns. Both zero preserves the current size; otherwise the create bounds 20..400 apply."
+  }];
+  uint32 rows = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 200
+    description: "Terminal height in rows. Both zero preserves the current size; otherwise the create bounds 5..200 apply."
+  }];
 }
 
 message WriteAgentHostTerminalResponse {
