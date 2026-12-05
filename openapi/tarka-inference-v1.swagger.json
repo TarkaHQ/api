@@ -285,6 +285,39 @@
         ]
       }
     },
+    "/v1/embeddings": {
+      "post": {
+        "summary": "Embeds queries or document passages into normalized vectors for retrieval.",
+        "operationId": "InferenceService_CreateEmbeddings",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "tags": [
+          "InferenceService"
+        ]
+      }
+    },
     "/v1/models": {
       "get": {
         "operationId": "InferenceService_ListModels",
@@ -364,6 +397,39 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/v1OCRRequest"
+            }
+          }
+        ],
+        "tags": [
+          "InferenceService"
+        ]
+      }
+    },
+    "/v1/rerank": {
+      "post": {
+        "summary": "Scores candidate documents against a text query and returns ranked indices.",
+        "operationId": "InferenceService_Rerank",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
             }
           }
         ],
