@@ -22,6 +22,10 @@
   ],
   "tags": [
     {
+      "name": "Retrieval",
+      "description": "Embed inputs and rerank documents for search."
+    },
+    {
       "name": "Models",
       "description": "Discover model aliases available to the authenticated key."
     },
@@ -47,6 +51,98 @@
     }
   ],
   "paths": {
+    "/v1/embeddings": {
+      "post": {
+        "operationId": "createEmbeddings",
+        "summary": "Create normalized retrieval vectors",
+        "tags": [
+          "Retrieval"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmbeddingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Create normalized retrieval vectors.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/rerank": {
+      "post": {
+        "operationId": "rerank",
+        "summary": "Rank candidate documents against a query",
+        "tags": [
+          "Retrieval"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerankRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rank candidate documents against a query.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerankResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v1/models": {
       "get": {
         "operationId": "listModels",
@@ -567,6 +663,234 @@
       }
     },
     "schemas": {
+      "RetrievalDocument": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          {
+            "type": "object",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8192
+              },
+              "image": {
+                "type": "string",
+                "maxLength": 1398130,
+                "pattern": "^data:image/(png|jpeg);base64,",
+                "description": "An inline PNG or JPEG page of up to 1 MiB."
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "image"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "RetrievalUsage": {
+        "type": "object",
+        "required": [
+          "prompt_tokens",
+          "total_tokens"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "EmbeddingRequest": {
+        "type": "object",
+        "required": [
+          "model",
+          "input"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "input": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RetrievalDocument"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/components/schemas/RetrievalDocument"
+                }
+              }
+            ]
+          },
+          "input_type": {
+            "type": "string",
+            "enum": [
+              "query",
+              "passage"
+            ],
+            "default": "passage",
+            "description": "Queries accept text. Passages accept text, an inline image, or both."
+          },
+          "dimensions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 4096
+          },
+          "encoding_format": {
+            "const": "float"
+          }
+        }
+      },
+      "EmbeddingResult": {
+        "type": "object",
+        "required": [
+          "object",
+          "data",
+          "model",
+          "usage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "model": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": [
+                "object",
+                "index",
+                "embedding"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "object": {
+                  "const": "embedding"
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "embedding": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 4096,
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RetrievalUsage"
+          }
+        }
+      },
+      "RerankRequest": {
+        "type": "object",
+        "required": [
+          "model",
+          "query",
+          "documents"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          "documents": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/RetrievalDocument"
+            }
+          },
+          "top_n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Return up to this many results, in descending relevance order."
+          }
+        }
+      },
+      "RerankResult": {
+        "type": "object",
+        "required": [
+          "model",
+          "results",
+          "usage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "relevance_score"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "relevance_score": {
+                  "type": "number",
+                  "description": "Model logit. Larger values indicate higher relevance."
+                }
+              }
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RetrievalUsage"
+          }
+        }
+      },
       "ModelList": {
         "type": "object",
         "additionalProperties": true,

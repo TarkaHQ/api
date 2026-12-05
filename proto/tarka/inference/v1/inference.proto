@@ -76,6 +76,22 @@ service InferenceService {
   // The REST gateway unwraps body and data at the HTTP boundary.
   rpc CreateOpenAIChatCompletion(OpenAIRequest) returns (OpenAIResponse) {}
   rpc StreamOpenAIChatCompletion(OpenAIRequest) returns (stream OpenAIStreamEvent) {}
+  // Embeds queries or document passages into normalized vectors for retrieval.
+  rpc CreateEmbeddings(OpenAIRequest) returns (OpenAIResponse) {
+    option (google.api.http) = {
+      post: "/v1/embeddings"
+      body: "body"
+      response_body: "body"
+    };
+  }
+  // Scores candidate documents against a text query and returns ranked indices.
+  rpc Rerank(OpenAIRequest) returns (OpenAIResponse) {
+    option (google.api.http) = {
+      post: "/v1/rerank"
+      body: "body"
+      response_body: "body"
+    };
+  }
   rpc CreateResponse(OpenAIRequest) returns (OpenAIResponse) {
     option (google.api.http) = {
       post: "/v1/responses"
