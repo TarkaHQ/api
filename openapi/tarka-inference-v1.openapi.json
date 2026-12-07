@@ -151,7 +151,7 @@
       "post": {
         "operationId": "createDecisions",
         "summary": "Answer typed questions about a state",
-        "description": "Reads `state` and answers every question with a decision model. Each answer is a probability distribution (`choice`, `noul`, `score`), never generated text. Questions are independent: put everything a question needs in `state`, not in another question. The request and response bodies are those of OpenRouter's Decisions API. `box` questions are rejected with `400`.",
+        "description": "Reads `state` and answers every question with a decision model. Each answer is a probability distribution (`choice`, `noul`, `score`), never generated text. Questions are independent: put everything a question needs in `state`, not in another question. The request and response bodies are those of OpenRouter's Decisions API. `box` questions are rejected with `400`. A request takes at most 128 questions, 16 images and 8 MiB of JSON. Each question, read with the state and images, must fit the model's context window (8,192 tokens for `pplx-decider-v1.3`, listed by `GET /v1/models`); a longer one is rejected with `400`. A busy model answers `429`.",
         "tags": [
           "Decisions"
         ],
@@ -1108,8 +1108,8 @@
               "url": {
                 "type": "string",
                 "pattern": "^data:image/(png|jpeg);base64,",
-                "maxLength": 14000000,
-                "description": "A PNG or JPEG data URL. Images are resized to at most 1.6 megapixels."
+                "maxLength": 8388608,
+                "description": "A PNG or JPEG data URL with at most 6 MiB of image data. Images are resized to at most 1.6 megapixels."
               }
             }
           }
@@ -1139,7 +1139,7 @@
           "data_base64": {
             "type": "string",
             "minLength": 1,
-            "description": "Standard base64 with no `data:` prefix."
+            "maxLength": 8388608, "description": "Standard base64 with no `data:` prefix, at most 6 MiB of image data."
           }
         }
       },
