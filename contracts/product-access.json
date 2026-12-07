@@ -69,7 +69,7 @@
       "label": "API and MCP gateways",
       "description": "Protected APIs, MCP connections and credential brokerage",
       "group": "data",
-      "api_key_scope": false
+      "api_key_scope": true
     },
     {
       "id": "databases",

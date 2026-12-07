@@ -361,6 +361,236 @@ message StartConnectionAuthorizationResponse {
   google.protobuf.Timestamp expires_at = 2;
 }
 
+message CatalogTool {
+  string slug = 1;
+  string mcp_name = 2;
+  string title = 3;
+  string description = 4;
+  string method = 5;
+  string path = 6;
+  bool read_only = 7;
+  bool destructive = 8;
+  string default_policy = 9;
+  int64 cost_microcents = 10;
+  google.protobuf.Struct input_schema = 11;
+}
+
+message CatalogToolkit {
+  string id = 1;
+  string name = 2;
+  string category = 3;
+  string description = 4;
+  string tier = 5;
+  string base_url = 6;
+  repeated string auth_modes = 7;
+  string default_auth_mode = 8;
+  bool platform_metered = 9;
+  repeated CatalogTool tools = 10;
+}
+
+message ListCatalogToolkitsRequest {
+  string category = 1;
+  string query = 2;
+}
+
+message ListCatalogToolkitsResponse {
+  repeated CatalogToolkit toolkits = 1;
+}
+
+message GetCatalogToolkitRequest {
+  string toolkit_id = 1;
+}
+
+message GetCatalogToolkitResponse {
+  CatalogToolkit toolkit = 1;
+}
+
+message EnableToolkitRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string gateway_id = 3;
+  string toolkit_id = 4;
+  // Optional: api_key, oauth2_authorization_code, basic, or none. Defaults to toolkit default.
+  string auth_mode = 5;
+  // Optional: byok, managed_oauth, or platform_metered.
+  string credential_source = 6;
+  repeated string scopes = 7;
+  // Optional subset of tool slugs to install; empty installs all tools in the toolkit.
+  repeated string tool_slugs = 8;
+}
+
+message EnableToolkitResponse {
+  string installation_id = 1;
+  string target_id = 2;
+  string connection_id = 3;
+  repeated Capability capabilities = 4;
+}
+
+message CreateConnectLinkRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string gateway_id = 3;
+  string connection_id = 4;
+  string toolkit_id = 5;
+  string end_user_id = 6;
+  // oauth2 or api_key.
+  string mode = 7;
+  // Optional HTTPS redirect URL after authorization completes.
+  string redirect_url = 8;
+  repeated string scopes = 9;
+}
+
+message CreateConnectLinkResponse {
+  string connect_link_id = 1;
+  string connect_url = 2;
+  string status = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message GetConnectLinkStatusRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string connect_link_id = 3;
+}
+
+message GetConnectLinkStatusResponse {
+  string connect_link_id = 1;
+  string toolkit_id = 2;
+  string end_user_id = 3;
+  string connection_id = 4;
+  // pending, completed, expired, or cancelled.
+  string status = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  google.protobuf.Timestamp completed_at = 7;
+}
+
+message GatewayApproval {
+  string id = 1;
+  string org_id = 2;
+  string realm_id = 3;
+  string gateway_id = 4;
+  string toolkit_id = 5;
+  string tool_slug = 6;
+  string end_user_id = 7;
+  string args_hash = 8;
+  google.protobuf.Struct args = 9;
+  // pending, approved, denied, executed, or expired.
+  string status = 10;
+  string decided_by = 11;
+  string decision_reason = 12;
+  google.protobuf.Timestamp expires_at = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp decided_at = 15;
+}
+
+message ListApprovalsRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string gateway_id = 3;
+  // Optional status filter (pending, approved, denied, executed, expired).
+  string status = 4;
+  int32 page_size = 5;
+}
+
+message ListApprovalsResponse {
+  repeated GatewayApproval items = 1;
+}
+
+message DecideApprovalRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string approval_id = 3;
+  // approve or deny.
+  string decision = 4;
+  string reason = 5;
+}
+
+message DecideApprovalResponse {
+  GatewayApproval approval = 1;
+}
+
+message GatewaySpendControl {
+  string org_id = 1;
+  int64 daily_limit_microcents = 2;
+  int64 monthly_limit_microcents = 3;
+  bool platform_keys_enabled = 4;
+  int64 spent_today_microcents = 5;
+  int64 spent_month_microcents = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message GetGatewaySpendControlRequest {
+  string org_id = 1;
+}
+
+message GetGatewaySpendControlResponse {
+  GatewaySpendControl spend_control = 1;
+}
+
+message UpdateGatewaySpendControlRequest {
+  string org_id = 1;
+  int64 daily_limit_microcents = 2;
+  int64 monthly_limit_microcents = 3;
+  bool platform_keys_enabled = 4;
+}
+
+message UpdateGatewaySpendControlResponse {
+  GatewaySpendControl spend_control = 1;
+}
+
+message GatewayTrigger {
+  string id = 1;
+  string org_id = 2;
+  string realm_id = 3;
+  string gateway_id = 4;
+  string toolkit_id = 5;
+  string trigger_type = 6;
+  // webhook or poll.
+  string mode = 7;
+  // claim or webhook.
+  string delivery_mode = 8;
+  string callback_url = 9;
+  string webhook_url = 10;
+  string status = 11;
+  google.protobuf.Struct configuration = 12;
+  google.protobuf.Timestamp created_at = 13;
+}
+
+message CreateTriggerRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string gateway_id = 3;
+  string toolkit_id = 4;
+  string trigger_type = 5;
+  string delivery_mode = 6;
+  string callback_url = 7;
+  // Write-only signing secret for webhook signature verification.
+  string webhook_secret = 8;
+  google.protobuf.Struct configuration = 9;
+}
+
+message CreateTriggerResponse {
+  GatewayTrigger trigger = 1;
+}
+
+message ListTriggersRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string gateway_id = 3;
+}
+
+message ListTriggersResponse {
+  repeated GatewayTrigger items = 1;
+}
+
+message DeleteTriggerRequest {
+  string org_id = 1;
+  string realm_id = 2;
+  string trigger_id = 3;
+}
+
+message DeleteTriggerResponse {}
+
 service GatewayService {
   rpc ListPrivateServices(ListPrivateServicesRequest) returns (ListPrivateServicesResponse) {
     option (google.api.http) = {get: "/control/v1/gateway/private-services"};
@@ -493,5 +723,56 @@ service GatewayService {
       post: "/control/v1/gateway/connections/{connection_id}:authorize"
       body: "*"
     };
+  }
+  rpc ListCatalogToolkits(ListCatalogToolkitsRequest) returns (ListCatalogToolkitsResponse) {
+    option (google.api.http) = {get: "/control/v1/gateway/catalog/toolkits"};
+  }
+  rpc GetCatalogToolkit(GetCatalogToolkitRequest) returns (GetCatalogToolkitResponse) {
+    option (google.api.http) = {get: "/control/v1/gateway/catalog/toolkits/{toolkit_id}"};
+  }
+  rpc EnableToolkit(EnableToolkitRequest) returns (EnableToolkitResponse) {
+    option (google.api.http) = {
+      post: "/control/v1/gateway/gateways/{gateway_id}/toolkits/{toolkit_id}:enable"
+      body: "*"
+    };
+  }
+  rpc CreateConnectLink(CreateConnectLinkRequest) returns (CreateConnectLinkResponse) {
+    option (google.api.http) = {
+      post: "/control/v1/gateway/connect-links"
+      body: "*"
+    };
+  }
+  rpc GetConnectLinkStatus(GetConnectLinkStatusRequest) returns (GetConnectLinkStatusResponse) {
+    option (google.api.http) = {get: "/control/v1/gateway/connect-links/{connect_link_id}"};
+  }
+  rpc ListApprovals(ListApprovalsRequest) returns (ListApprovalsResponse) {
+    option (google.api.http) = {get: "/control/v1/gateway/approvals"};
+  }
+  rpc DecideApproval(DecideApprovalRequest) returns (DecideApprovalResponse) {
+    option (google.api.http) = {
+      post: "/control/v1/gateway/approvals/{approval_id}:decide"
+      body: "*"
+    };
+  }
+  rpc GetGatewaySpendControl(GetGatewaySpendControlRequest) returns (GetGatewaySpendControlResponse) {
+    option (google.api.http) = {get: "/control/v1/gateway/spend-control"};
+  }
+  rpc UpdateGatewaySpendControl(UpdateGatewaySpendControlRequest) returns (UpdateGatewaySpendControlResponse) {
+    option (google.api.http) = {
+      put: "/control/v1/gateway/spend-control"
+      body: "*"
+    };
+  }
+  rpc CreateTrigger(CreateTriggerRequest) returns (CreateTriggerResponse) {
+    option (google.api.http) = {
+      post: "/control/v1/gateway/triggers"
+      body: "*"
+    };
+  }
+  rpc ListTriggers(ListTriggersRequest) returns (ListTriggersResponse) {
+    option (google.api.http) = {get: "/control/v1/gateway/triggers"};
+  }
+  rpc DeleteTrigger(DeleteTriggerRequest) returns (DeleteTriggerResponse) {
+    option (google.api.http) = {delete: "/control/v1/gateway/triggers/{trigger_id}"};
   }
 }

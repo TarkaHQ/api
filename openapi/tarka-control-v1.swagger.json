@@ -1046,6 +1046,100 @@
         ]
       }
     },
+    "/control/v1/gateway/approvals": {
+      "get": {
+        "operationId": "GatewayService_ListApprovals",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListApprovalsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "realm_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "gateway_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "description": "Optional status filter (pending, approved, denied, executed, expired).",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/approvals/{approval_id}:decide": {
+      "post": {
+        "operationId": "GatewayService_DecideApproval",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DecideApprovalResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GatewayServiceDecideApprovalBody"
+            }
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
     "/control/v1/gateway/capabilities": {
       "get": {
         "operationId": "GatewayService_ListCapabilities",
@@ -1244,6 +1338,146 @@
             "schema": {
               "$ref": "#/definitions/GatewayServiceUpdateCapabilityBody"
             }
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/catalog/toolkits": {
+      "get": {
+        "operationId": "GatewayService_ListCatalogToolkits",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCatalogToolkitsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/catalog/toolkits/{toolkit_id}": {
+      "get": {
+        "operationId": "GatewayService_GetCatalogToolkit",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCatalogToolkitResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "toolkit_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/connect-links": {
+      "post": {
+        "operationId": "GatewayService_CreateConnectLink",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateConnectLinkResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateConnectLinkRequest"
+            }
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/connect-links/{connect_link_id}": {
+      "get": {
+        "operationId": "GatewayService_GetConnectLinkStatus",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetConnectLinkStatusResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "connect_link_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "realm_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -1691,6 +1925,50 @@
         ]
       }
     },
+    "/control/v1/gateway/gateways/{gateway_id}/toolkits/{toolkit_id}:enable": {
+      "post": {
+        "operationId": "GatewayService_EnableToolkit",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1EnableToolkitResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "toolkit_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GatewayServiceEnableToolkitBody"
+            }
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
     "/control/v1/gateway/gateways/{gateway_id}:publish": {
       "post": {
         "operationId": "GatewayService_PublishGateway",
@@ -1942,6 +2220,66 @@
             "in": "query",
             "required": false,
             "type": "string"
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/spend-control": {
+      "get": {
+        "operationId": "GatewayService_GetGatewaySpendControl",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetGatewaySpendControlResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      },
+      "put": {
+        "operationId": "GatewayService_UpdateGatewaySpendControl",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateGatewaySpendControlResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateGatewaySpendControlRequest"
+            }
           }
         ],
         "tags": [
@@ -2223,6 +2561,120 @@
             "schema": {
               "$ref": "#/definitions/GatewayServiceImportOpenAPIBody"
             }
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/triggers": {
+      "get": {
+        "operationId": "GatewayService_ListTriggers",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTriggersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "realm_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "gateway_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      },
+      "post": {
+        "operationId": "GatewayService_CreateTrigger",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateTriggerResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateTriggerRequest"
+            }
+          }
+        ],
+        "tags": [
+          "GatewayService"
+        ]
+      }
+    },
+    "/control/v1/gateway/triggers/{trigger_id}": {
+      "delete": {
+        "operationId": "GatewayService_DeleteTrigger",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteTriggerResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "trigger_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "realm_id",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -10293,6 +10745,24 @@
       },
       "description": "UpdateRecordRequest carries the values and files to change."
     },
+    "GatewayServiceDecideApprovalBody": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string",
+          "description": "approve or deny."
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
     "GatewayServiceDiagnoseConnectionBody": {
       "type": "object",
       "properties": {
@@ -10312,6 +10782,38 @@
         },
         "realm_id": {
           "type": "string"
+        }
+      }
+    },
+    "GatewayServiceEnableToolkitBody": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "auth_mode": {
+          "type": "string",
+          "description": "Optional: api_key, oauth2_authorization_code, basic, or none. Defaults to toolkit default."
+        },
+        "credential_source": {
+          "type": "string",
+          "description": "Optional: byok, managed_oauth, or platform_metered."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tool_slugs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional subset of tool slugs to install; empty installs all tools in the toolkit."
         }
       }
     },
@@ -12570,6 +13072,87 @@
         }
       }
     },
+    "v1CatalogTool": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "mcp_name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "destructive": {
+          "type": "boolean"
+        },
+        "default_policy": {
+          "type": "string"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "input_schema": {
+          "type": "object"
+        }
+      }
+    },
+    "v1CatalogToolkit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "auth_modes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "default_auth_mode": {
+          "type": "string"
+        },
+        "platform_metered": {
+          "type": "boolean"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CatalogTool"
+          }
+        }
+      }
+    },
     "v1Channel": {
       "type": "object",
       "properties": {
@@ -13356,6 +13939,61 @@
       },
       "description": "CreateCodeSandboxRequest starts a sandbox from a ready template."
     },
+    "v1CreateConnectLinkRequest": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "gateway_id": {
+          "type": "string"
+        },
+        "connection_id": {
+          "type": "string"
+        },
+        "toolkit_id": {
+          "type": "string"
+        },
+        "end_user_id": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "description": "oauth2 or api_key."
+        },
+        "redirect_url": {
+          "type": "string",
+          "description": "Optional HTTPS redirect URL after authorization completes."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "v1CreateConnectLinkResponse": {
+      "type": "object",
+      "properties": {
+        "connect_link_id": {
+          "type": "string"
+        },
+        "connect_url": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "v1CreateConnectionRequest": {
       "type": "object",
       "properties": {
@@ -13698,6 +14336,47 @@
         }
       }
     },
+    "v1CreateTriggerRequest": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "gateway_id": {
+          "type": "string"
+        },
+        "toolkit_id": {
+          "type": "string"
+        },
+        "trigger_type": {
+          "type": "string"
+        },
+        "delivery_mode": {
+          "type": "string"
+        },
+        "callback_url": {
+          "type": "string"
+        },
+        "webhook_secret": {
+          "type": "string",
+          "description": "Write-only signing secret for webhook signature verification."
+        },
+        "configuration": {
+          "type": "object"
+        }
+      }
+    },
+    "v1CreateTriggerResponse": {
+      "type": "object",
+      "properties": {
+        "trigger": {
+          "$ref": "#/definitions/v1GatewayTrigger"
+        }
+      }
+    },
     "v1CronTriggerConfig": {
       "type": "object",
       "properties": {
@@ -13930,6 +14609,17 @@
         }
       }
     },
+    "v1DecideApprovalResponse": {
+      "type": "object",
+      "properties": {
+        "approval": {
+          "$ref": "#/definitions/v1GatewayApproval"
+        }
+      }
+    },
+    "v1DeleteTriggerResponse": {
+      "type": "object"
+    },
     "v1DirectoryConnection": {
       "type": "object",
       "properties": {
@@ -14115,6 +14805,27 @@
         }
       }
     },
+    "v1EnableToolkitResponse": {
+      "type": "object",
+      "properties": {
+        "installation_id": {
+          "type": "string"
+        },
+        "target_id": {
+          "type": "string"
+        },
+        "connection_id": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Capability"
+          }
+        }
+      }
+    },
     "v1EnsureHostedGitAccessRequest": {
       "type": "object",
       "description": "EnsureHostedGitAccessRequest has no parameters; identity comes from\nauthentication."
@@ -14236,6 +14947,60 @@
         }
       }
     },
+    "v1GatewayApproval": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "org_id": {
+          "type": "string"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "gateway_id": {
+          "type": "string"
+        },
+        "toolkit_id": {
+          "type": "string"
+        },
+        "tool_slug": {
+          "type": "string"
+        },
+        "end_user_id": {
+          "type": "string"
+        },
+        "args_hash": {
+          "type": "string"
+        },
+        "args": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string",
+          "description": "pending, approved, denied, executed, or expired."
+        },
+        "decided_by": {
+          "type": "string"
+        },
+        "decision_reason": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "v1GatewayEndpoints": {
       "type": "object",
       "properties": {
@@ -14257,6 +15022,129 @@
         "issuer": {
           "type": "string",
           "description": "Environment OAuth issuer, when provisioned."
+        }
+      }
+    },
+    "v1GatewaySpendControl": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "daily_limit_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "monthly_limit_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "platform_keys_enabled": {
+          "type": "boolean"
+        },
+        "spent_today_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "spent_month_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1GatewayTrigger": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "org_id": {
+          "type": "string"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "gateway_id": {
+          "type": "string"
+        },
+        "toolkit_id": {
+          "type": "string"
+        },
+        "trigger_type": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "description": "webhook or poll."
+        },
+        "delivery_mode": {
+          "type": "string",
+          "description": "claim or webhook."
+        },
+        "callback_url": {
+          "type": "string"
+        },
+        "webhook_url": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "configuration": {
+          "type": "object"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1GetCatalogToolkitResponse": {
+      "type": "object",
+      "properties": {
+        "toolkit": {
+          "$ref": "#/definitions/v1CatalogToolkit"
+        }
+      }
+    },
+    "v1GetConnectLinkStatusResponse": {
+      "type": "object",
+      "properties": {
+        "connect_link_id": {
+          "type": "string"
+        },
+        "toolkit_id": {
+          "type": "string"
+        },
+        "end_user_id": {
+          "type": "string"
+        },
+        "connection_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "pending, completed, expired, or cancelled."
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1GetGatewaySpendControlResponse": {
+      "type": "object",
+      "properties": {
+        "spend_control": {
+          "$ref": "#/definitions/v1GatewaySpendControl"
         }
       }
     },
@@ -14805,6 +15693,18 @@
         }
       }
     },
+    "v1ListApprovalsResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1GatewayApproval"
+          }
+        }
+      }
+    },
     "v1ListCapabilitiesResponse": {
       "type": "object",
       "properties": {
@@ -14817,6 +15717,18 @@
         },
         "next_page_token": {
           "type": "string"
+        }
+      }
+    },
+    "v1ListCatalogToolkitsResponse": {
+      "type": "object",
+      "properties": {
+        "toolkits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CatalogToolkit"
+          }
         }
       }
     },
@@ -15446,6 +16358,18 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1TriggerDelivery"
+          }
+        }
+      }
+    },
+    "v1ListTriggersResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1GatewayTrigger"
           }
         }
       }
@@ -17120,6 +18044,33 @@
       ],
       "default": "TRIGGER_KIND_UNSPECIFIED",
       "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires before or after a Managed Database record create, update, or delete.\nA before hook runs synchronously. An after hook follows a committed write.\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
+    },
+    "v1UpdateGatewaySpendControlRequest": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "daily_limit_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "monthly_limit_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "platform_keys_enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "v1UpdateGatewaySpendControlResponse": {
+      "type": "object",
+      "properties": {
+        "spend_control": {
+          "$ref": "#/definitions/v1GatewaySpendControl"
+        }
+      }
     },
     "v1UploadConnectionSecretResponse": {
       "type": "object",
