@@ -5183,7 +5183,7 @@
           },
           {
             "name": "wait_seconds",
-            "description": "Zero returns immediately; maximum 20 seconds.",
+            "description": "Seconds to wait for new output. Zero returns immediately; the maximum is 20. Bounds: 0..20.",
             "in": "query",
             "required": false,
             "type": "integer",
@@ -10849,11 +10849,14 @@
         "cols": {
           "type": "integer",
           "format": "int64",
-          "description": "Terminal dimensions: 20..400 columns and 5..200 rows; zero uses 100x30."
+          "description": "Terminal width in columns. Zero uses the 100-column default; a nonzero value must be 20..400.",
+          "maximum": 400
         },
         "rows": {
           "type": "integer",
-          "format": "int64"
+          "format": "int64",
+          "description": "Terminal height in rows. Zero uses the 30-row default; a nonzero value must be 5..200.",
+          "maximum": 200
         }
       }
     },
@@ -11581,7 +11584,9 @@
       "properties": {
         "data": {
           "type": "string",
-          "format": "byte"
+          "format": "byte",
+          "description": "Raw input bytes, base64 encoded over REST. At most 16 KiB per write.",
+          "maxLength": 16384
         },
         "input_sequence": {
           "type": "string",
@@ -11590,11 +11595,14 @@
         "cols": {
           "type": "integer",
           "format": "int64",
-          "description": "Both zero preserves the current size; otherwise the create bounds apply."
+          "description": "Terminal width in columns. Both zero preserves the current size; otherwise the create bounds 20..400 apply.",
+          "maximum": 400
         },
         "rows": {
           "type": "integer",
-          "format": "int64"
+          "format": "int64",
+          "description": "Terminal height in rows. Both zero preserves the current size; otherwise the create bounds 5..200 apply.",
+          "maximum": 200
         }
       }
     },
@@ -12241,7 +12249,9 @@
       "properties": {
         "data": {
           "type": "string",
-          "format": "byte"
+          "format": "byte",
+          "description": "Raw PTY output bytes, base64 encoded over REST. At most 64 KiB per message; the retained session buffer is capped at 64 MiB.",
+          "maxLength": 65536
         },
         "next_offset": {
           "type": "string",
