@@ -26,6 +26,10 @@
       "description": "Embed inputs and rerank documents for search."
     },
     {
+      "name": "Decisions",
+      "description": "Answer typed questions about a state with probabilities."
+    },
+    {
       "name": "Models",
       "description": "Discover model aliases available to the authenticated key."
     },
@@ -139,6 +143,147 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/decisions": {
+      "post": {
+        "operationId": "createDecisions",
+        "summary": "Answer typed questions about a state",
+        "description": "Reads `state` and answers every question with a decision model. Each answer is a probability distribution (`choice`, `noul`, `score`), never generated text. Questions are independent: put everything a question needs in `state`, not in another question. The request and response bodies are those of OpenRouter's Decisions API. `box` questions are rejected with `400`. A request takes at most 128 questions, 16 images and 8 MiB of JSON. Each question, read with the state and images, must fit the model's context window (8,192 tokens for `pplx-decider-v1.3`, listed by `GET /v1/models`); a longer one is rejected with `400`. A busy model answers `429`.",
+        "tags": [
+          "Decisions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One typed answer per question key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/alpha/decisions": {
+      "post": {
+        "operationId": "createDecisionsOpenRouter",
+        "summary": "Answer typed questions (OpenRouter-compatible path)",
+        "description": "The path of OpenRouter's Decisions API, for clients configured with `https://tarka.rest` as their server URL. Identical to `POST /v1/decisions`, except that errors use OpenRouter's body, in which `code` is the HTTP status.",
+        "tags": [
+          "Decisions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One typed answer per question key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "401": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "403": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "500": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          }
+        }
+      }
+    },
+    "/api/v1/systemone": {
+      "post": {
+        "operationId": "createSystemOne",
+        "summary": "Answer typed questions (TypeSafe System One-compatible path)",
+        "description": "The path of the TypeSafe-compatible System One API, for TypeSafe SDK clients configured with `https://tarka.rest/api` as their base URL. Identical to `POST /v1/decisions`, except that errors use OpenRouter's body, in which `code` is the HTTP status.",
+        "tags": [
+          "Decisions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One typed answer per question key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "401": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "403": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "429": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
+          },
+          "500": {
+            "$ref": "#/components/responses/DecisionsCompatibilityError"
           }
         }
       }
@@ -660,6 +805,16 @@
             }
           }
         }
+      },
+      "DecisionsCompatibilityError": {
+        "description": "An error in OpenRouter's body: `code` is the HTTP status.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DecisionsCompatibilityError"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -888,6 +1043,580 @@
           },
           "usage": {
             "$ref": "#/components/schemas/RetrievalUsage"
+          }
+        }
+      },
+      "DecisionsCompatibilityError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "integer"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "DecisionContent": {
+        "description": "Plain text, or any JSON object or array (serialized as JSON before the model reads it).",
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object"
+          },
+          {
+            "type": "array"
+          }
+        ]
+      },
+      "DecisionImagePart": {
+        "type": "object",
+        "required": [
+          "type",
+          "image_url"
+        ],
+        "additionalProperties": false,
+        "description": "An inline image, as a top-level item of a `state` array. Remote URLs are not fetched.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "image_url"
+          },
+          "image_url": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^data:image/(png|jpeg);base64,",
+                "maxLength": 8388608,
+                "description": "A PNG or JPEG data URL with at most 6 MiB of image data. Images are resized to at most 1.6 megapixels."
+              }
+            }
+          }
+        }
+      },
+      "DecisionImageAsset": {
+        "type": "object",
+        "required": [
+          "format",
+          "data_base64"
+        ],
+        "additionalProperties": false,
+        "description": "An image sent once and referenced by its key as a whole top-level `state` item.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "image"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpg",
+              "jpeg"
+            ]
+          },
+          "data_base64": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8388608, "description": "Standard base64 with no `data:` prefix, at most 6 MiB of image data."
+          }
+        }
+      },
+      "DecisionChoiceQuestion": {
+        "type": "object",
+        "required": [
+          "type",
+          "criteria"
+        ],
+        "additionalProperties": false,
+        "description": "Pick one of 1 to 255 mutually exclusive options.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "choice"
+          },
+          "instructions": {
+            "description": "Plain text, any JSON object or array, or null.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "criteria": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 255,
+            "description": "Option name to its description (or null). Options are shown to the model in this order.",
+            "additionalProperties": {
+              "description": "Plain text, any JSON object or array, or null.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "DecisionNoulQuestion": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "Whether a condition holds; the answer is the probability of `true`.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "noul"
+          },
+          "instructions": {
+            "description": "Plain text, any JSON object or array, or null.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "criteria": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "true": {
+                "description": "Plain text, any JSON object or array, or null.",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "false": {
+                "description": "Plain text, any JSON object or array, or null.",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "DecisionScoreQuestion": {
+        "type": "object",
+        "required": [
+          "type",
+          "criteria"
+        ],
+        "additionalProperties": false,
+        "description": "A degree along ordered levels, lowest first.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "score"
+          },
+          "instructions": {
+            "description": "Plain text, any JSON object or array, or null.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "criteria": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 255,
+            "items": {
+              "description": "Plain text, or any JSON object or array (serialized as JSON before the model reads it).",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "array"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "DecisionQuestion": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DecisionChoiceQuestion"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionNoulQuestion"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionScoreQuestion"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "choice": "#/components/schemas/DecisionChoiceQuestion",
+            "noul": "#/components/schemas/DecisionNoulQuestion",
+            "score": "#/components/schemas/DecisionScoreQuestion"
+          }
+        }
+      },
+      "DecisionsRequest": {
+        "type": "object",
+        "required": [
+          "model",
+          "state",
+          "questions"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "description": "A decision model alias, such as `pplx-decider-v1.3`. OpenRouter model IDs such as `perplexity/pplx-decider-v1.3` and `perplexity/pplx-decider-v1.3:free` name the same model."
+          },
+          "state": {
+            "description": "The context every question reads: plain text, a JSON object (preferred, with named fields) or a JSON array. Top-level array items may be inline images.",
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 1048576
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DecisionImagePart"
+                    },
+                    {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "null",
+                        "object",
+                        "array"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "questions": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 128,
+            "description": "Questions keyed by your own IDs. Keys are not shown to the model.",
+            "propertyNames": {
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DecisionQuestion"
+            }
+          },
+          "assets": {
+            "type": "object",
+            "description": "Images keyed by reference; each key must appear as a whole top-level `state` item.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DecisionImageAsset"
+            }
+          },
+          "session_id": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Accepted for compatibility; not used."
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Accepted for compatibility; not used."
+          },
+          "trace": {
+            "type": "object",
+            "description": "Accepted for compatibility; not used."
+          },
+          "provider": {
+            "type": "object",
+            "description": "Accepted for compatibility; ignored."
+          }
+        }
+      },
+      "DecisionChoiceAnswer": {
+        "type": "object",
+        "required": [
+          "type",
+          "choice",
+          "probabilities",
+          "confidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "choice"
+          },
+          "choice": {
+            "type": "string",
+            "description": "The most probable option."
+          },
+          "probabilities": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "How concentrated the distribution is, from 0 (uniform) to 1 (one option)."
+          }
+        }
+      },
+      "DecisionNoulAnswer": {
+        "type": "object",
+        "required": [
+          "type",
+          "noul"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "noul"
+          },
+          "noul": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The probability of `true`."
+          }
+        }
+      },
+      "DecisionScoreAnswer": {
+        "type": "object",
+        "required": [
+          "type",
+          "score",
+          "probabilities",
+          "legend",
+          "confidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "score"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The expected level index."
+          },
+          "probabilities": {
+            "type": "object",
+            "description": "Level index (`\"0\"`, `\"1\"`, ...) to probability.",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "legend": {
+            "type": "object",
+            "description": "Level index to the criterion sent for it.",
+            "additionalProperties": {
+              "description": "Plain text, or any JSON object or array (serialized as JSON before the model reads it).",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "array"
+                }
+              ]
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "DecisionAnswer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DecisionChoiceAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionNoulAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionScoreAnswer"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "choice": "#/components/schemas/DecisionChoiceAnswer",
+            "noul": "#/components/schemas/DecisionNoulAnswer",
+            "score": "#/components/schemas/DecisionScoreAnswer"
+          }
+        }
+      },
+      "DecisionsUsage": {
+        "type": "object",
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cost"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "One per answered question."
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The charge for this request, in USD."
+          }
+        }
+      },
+      "DecisionsResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "model",
+          "provider",
+          "answers",
+          "usage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Request identifier, `gen-dec-` followed by a unique suffix."
+          },
+          "model": {
+            "type": "string",
+            "description": "The model alias that answered."
+          },
+          "provider": {
+            "type": "string",
+            "const": "Tarka"
+          },
+          "answers": {
+            "type": "object",
+            "description": "One answer per question key of the request.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DecisionAnswer"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/DecisionsUsage"
           }
         }
       },
