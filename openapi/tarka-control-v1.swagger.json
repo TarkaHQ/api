@@ -2,8 +2,8 @@
   "swagger": "2.0",
   "info": {
     "title": "Tarka Control API",
-    "description": "Organization-scoped provisioning, credentials, policy, usage, storage, Hosted Git, and sandbox management.",
-    "version": "1.38.0"
+    "description": "Organization-scoped provisioning, credentials, policy, usage, storage, Hosted Git, and unified compute management.",
+    "version": "1.39.0"
   },
   "tags": [
     {
@@ -5608,6 +5608,13 @@
             "in": "query",
             "required": false,
             "type": "boolean"
+          },
+          {
+            "name": "unified_only",
+            "description": "When true, returns only unified tarka.run workloads.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
           }
         ],
         "tags": [
@@ -5681,6 +5688,91 @@
             "in": "path",
             "required": true,
             "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "delete": {
+        "summary": "Stops and deletes a unified compute workload.",
+        "operationId": "ProvisioningService_DeleteComputeWorkload",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeWorkload"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "expected_revision",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "patch": {
+        "summary": "Updates a unified tarka.run compute workload and deploys a new revision.",
+        "operationId": "ProvisioningService_UpdateComputeWorkload",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeWorkload"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceUpdateComputeWorkloadBody"
+            }
           }
         ],
         "tags": [
@@ -5768,6 +5860,280 @@
         ]
       }
     },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/executions/{execution_id}": {
+      "get": {
+        "summary": "Returns status and retained output for a workload execution.",
+        "operationId": "ProvisioningService_GetWorkloadExecution",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadExecutionResult"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs": {
+      "get": {
+        "summary": "Lists run history for a unified compute workload, newest first.",
+        "operationId": "ProvisioningService_ListWorkloadRuns",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListWorkloadRunsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page_size",
+            "description": "Defaults to 50 and is capped at 100.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "post": {
+        "summary": "Starts a new run-to-completion execution for a unified compute workload.",
+        "operationId": "ProvisioningService_StartWorkloadRun",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadRun"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceStartWorkloadRunBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs/{run_id}": {
+      "get": {
+        "summary": "Returns one run record for a unified compute workload.",
+        "operationId": "ProvisioningService_GetWorkloadRun",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadRun"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs/{run_id}/logs": {
+      "get": {
+        "summary": "Returns retained stdout and stderr logs for a workload run.",
+        "operationId": "ProvisioningService_GetWorkloadRunLogs",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetWorkloadRunLogsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs/{run_id}:cancel": {
+      "post": {
+        "summary": "Cancels a queued or active run for a unified compute workload.",
+        "operationId": "ProvisioningService_CancelWorkloadRun",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadRun"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceCancelWorkloadRunBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
     "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runtime": {
       "get": {
         "summary": "Returns the runtime attributes (lifecycle, resources, storage, topology) of\na compute workload or managed database, with profile defaults resolved.",
@@ -5840,6 +6206,230 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/ProvisioningServiceSetWorkloadRuntimeBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminal-targets": {
+      "get": {
+        "summary": "Lists interactive terminal targets for a unified compute workload.",
+        "operationId": "ProvisioningService_ListWorkloadTerminalTargets",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListWorkloadTerminalTargetsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals": {
+      "post": {
+        "summary": "Opens an interactive PTY terminal session inside a workload via tarka-exec.",
+        "operationId": "ProvisioningService_CreateWorkloadTerminal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadTerminal"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceCreateWorkloadTerminalBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals/{terminal_id}": {
+      "get": {
+        "summary": "Reads incremental output from an open workload terminal session.",
+        "operationId": "ProvisioningService_ReadWorkloadTerminal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadTerminalOutput"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "terminal_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "delete": {
+        "summary": "Closes an open workload terminal session.",
+        "operationId": "ProvisioningService_CloseWorkloadTerminal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CloseWorkloadTerminalResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "terminal_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals/{terminal_id}/write": {
+      "post": {
+        "summary": "Writes input bytes or resizes an open workload terminal session.",
+        "operationId": "ProvisioningService_WriteWorkloadTerminal",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WriteWorkloadTerminalResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "terminal_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceWriteWorkloadTerminalBody"
             }
           }
         ],
@@ -6071,6 +6661,51 @@
         ]
       }
     },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}:execute": {
+      "post": {
+        "summary": "Runs arbitrary code or an argv command in any workload with execution enabled.",
+        "operationId": "ProvisioningService_ExecuteWorkload",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WorkloadExecutionResult"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceExecuteWorkloadBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
     "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}:invoke": {
       "post": {
         "operationId": "ProvisioningService_InvokeHTTPService",
@@ -6107,6 +6742,51 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/ProvisioningServiceInvokeHTTPServiceBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}:power": {
+      "post": {
+        "summary": "Starts/wakes or pauses/sleeps a unified compute workload.",
+        "operationId": "ProvisioningService_SetComputeWorkloadPower",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeWorkload"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "workload_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceSetComputeWorkloadPowerBody"
             }
           }
         ],
@@ -9924,6 +10604,189 @@
         ]
       }
     },
+    "/control/v1/orgs/{org_id}/templates": {
+      "get": {
+        "summary": "Lists built-in and organization-owned cached compute templates.",
+        "operationId": "ProvisioningService_ListComputeTemplates",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListComputeTemplatesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "post": {
+        "summary": "Creates a reusable cached compute template from an image, dependency manifest,\nGit source build, or Docker Compose blueprint.",
+        "operationId": "ProvisioningService_CreateComputeTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeTemplate"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceCreateComputeTemplateBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/templates/{template_id}": {
+      "get": {
+        "summary": "Returns one cached compute template by ID or alias.",
+        "operationId": "ProvisioningService_GetComputeTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeTemplate"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes an organization-owned cached compute template.",
+        "operationId": "ProvisioningService_DeleteComputeTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeTemplate"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      },
+      "patch": {
+        "summary": "Updates a cached compute template's source, defaults, or cache tier.",
+        "operationId": "ProvisioningService_UpdateComputeTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ComputeTemplate"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ProvisioningServiceUpdateComputeTemplateBody"
+            }
+          }
+        ],
+        "tags": [
+          "ProvisioningService"
+        ]
+      }
+    },
     "/control/v1/orgs/{org_id}/usage-policy": {
       "get": {
         "summary": "GetUsagePolicy returns current allowances and an owner acceptance estimate.",
@@ -10705,6 +11568,9 @@
       "type": "object",
       "description": "CancelJobRunRequest requires an organization owner, admin or operator."
     },
+    "ProvisioningServiceCancelWorkloadRunBody": {
+      "type": "object"
+    },
     "ProvisioningServiceConnectGitHubSourceBody": {
       "type": "object",
       "properties": {
@@ -10916,6 +11782,46 @@
       },
       "description": "CreateComputeQuoteRequest prices normalized resource allocation in the\norganization's billing currency. It does not reserve funds or create work.\nAn omitted location uses the product default from ListLocations. Existing\nresources retain their location; accepting a quote never moves them."
     },
+    "ProvisioningServiceCreateComputeTemplateBody": {
+      "type": "object",
+      "properties": {
+        "alias": {
+          "type": "string",
+          "maxLength": 63,
+          "minLength": 2,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "source": {
+          "$ref": "#/definitions/v1TemplateSource"
+        },
+        "cache_tier": {
+          "$ref": "#/definitions/v1TemplateCacheTier"
+        },
+        "warm_pool_target": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 4
+        },
+        "default_runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime"
+        },
+        "default_access": {
+          "$ref": "#/definitions/v1WorkloadAccess"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
     "ProvisioningServiceCreateComputeWorkloadBody": {
       "type": "object",
       "properties": {
@@ -10933,6 +11839,9 @@
         },
         "managed_database": {
           "$ref": "#/definitions/v1CreateManagedDatabaseRequest"
+        },
+        "unified": {
+          "$ref": "#/definitions/v1UnifiedWorkloadSpec"
         },
         "project_id": {
           "type": "string",
@@ -11129,6 +12038,25 @@
       },
       "description": "CreateStorageCredentialRequest creates one access key scoped to a bucket."
     },
+    "ProvisioningServiceCreateWorkloadTerminalBody": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "cols": {
+          "type": "integer",
+          "format": "int64",
+          "maximum": 500
+        },
+        "rows": {
+          "type": "integer",
+          "format": "int64",
+          "maximum": 200
+        }
+      }
+    },
     "ProvisioningServiceCreateWorkloadTriggerBody": {
       "type": "object",
       "properties": {
@@ -11152,6 +12080,45 @@
           "$ref": "#/definitions/v1WorkloadEventTriggerConfig"
         }
       }
+    },
+    "ProvisioningServiceExecuteWorkloadBody": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Python or Node.js source code executed by the workload's language runner.",
+          "maxLength": 131072
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arbitrary argv executed directly inside the container filesystem.",
+          "maxItems": 128
+        },
+        "stdin": {
+          "type": "string",
+          "description": "Standard input passed verbatim to the executed process.",
+          "maxLength": 65536
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Execution timeout in seconds (1..max_exec_timeout_seconds).",
+          "maximum": 300
+        },
+        "target_service": {
+          "type": "string",
+          "description": "Optional Compose service name when targeting a multi-container workload.",
+          "maxLength": 64
+        },
+        "idempotency_key": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "description": "ExecuteWorkloadRequest runs arbitrary code or an argv command inside any\nworkload that has execution.enabled set to true."
     },
     "ProvisioningServiceInvokeHTTPServiceBody": {
       "type": "object",
@@ -11307,6 +12274,15 @@
         }
       }
     },
+    "ProvisioningServiceSetComputeWorkloadPowerBody": {
+      "type": "object",
+      "properties": {
+        "running": {
+          "type": "boolean",
+          "description": "True starts/wakes the workload; false pauses/sleeps active instances."
+        }
+      }
+    },
     "ProvisioningServiceSetDatabaseAttachmentBody": {
       "type": "object",
       "properties": {
@@ -11417,12 +12393,83 @@
       },
       "description": "An immutable commit must belong to the configured repository. The backend\nverifies source access again when fetching. Idempotency keys are org scoped."
     },
+    "ProvisioningServiceStartWorkloadRunBody": {
+      "type": "object",
+      "properties": {
+        "command_override": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 128
+        },
+        "env_override": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "max_runtime_seconds": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Optional run timeout in seconds (10..2592000, up to 30 days).",
+          "maximum": 2592000,
+          "minimum": 10
+        },
+        "idempotency_key": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
     "ProvisioningServiceSubmitDatabaseReleaseBody": {
       "type": "object",
       "properties": {
         "manifest_json": {
           "type": "string",
           "description": "Complete UTF-8 JSON manifest. Database and parent must match the resource."
+        }
+      }
+    },
+    "ProvisioningServiceUpdateComputeTemplateBody": {
+      "type": "object",
+      "properties": {
+        "expected_revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "source": {
+          "$ref": "#/definitions/v1TemplateSource"
+        },
+        "cache_tier": {
+          "$ref": "#/definitions/v1TemplateCacheTier"
+        },
+        "warm_pool_target": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 4
+        },
+        "default_runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime"
+        },
+        "default_access": {
+          "$ref": "#/definitions/v1WorkloadAccess"
+        }
+      }
+    },
+    "ProvisioningServiceUpdateComputeWorkloadBody": {
+      "type": "object",
+      "properties": {
+        "spec": {
+          "$ref": "#/definitions/v1UnifiedWorkloadSpec"
         }
       }
     },
@@ -11595,6 +12642,29 @@
         "rows": {
           "type": "integer",
           "format": "int64"
+        }
+      }
+    },
+    "ProvisioningServiceWriteWorkloadTerminalBody": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "format": "byte"
+        },
+        "input_sequence": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "cols": {
+          "type": "integer",
+          "format": "int64",
+          "maximum": 500
+        },
+        "rows": {
+          "type": "integer",
+          "format": "int64",
+          "maximum": 200
         }
       }
     },
@@ -12706,6 +13776,9 @@
     "v1CloseAgentHostTerminalResponse": {
       "type": "object"
     },
+    "v1CloseWorkloadTerminalResponse": {
+      "type": "object"
+    },
     "v1CodeSandbox": {
       "type": "object",
       "properties": {
@@ -12889,6 +13962,78 @@
       },
       "description": "ComputeQuote is immutable and expires five minutes after issuance. Amounts\nuse the named currency's microcents (100,000,000 = one currency unit).\nAcceptance on creation binds org, product, location, resources and limits.\nA changed catalog, currency, expired quote or changed allocation needs a new\nquote. Legacy EU clients may omit acceptance; US East callers must supply it."
     },
+    "v1ComputeTemplate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "org_id": {
+          "type": "string",
+          "description": "Empty for platform built-in templates."
+        },
+        "alias": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "is_builtin": {
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/definitions/v1TemplateStatus"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "image_digest": {
+          "type": "string"
+        },
+        "runtime_family": {
+          "type": "string",
+          "description": "container, python, node, or compose."
+        },
+        "cache_tier": {
+          "$ref": "#/definitions/v1TemplateCacheTier"
+        },
+        "warm_pool_target": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Desired warm standby pods when cache_tier is WARM_POOL (0..4)."
+        },
+        "default_runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime"
+        },
+        "default_access": {
+          "$ref": "#/definitions/v1WorkloadAccess"
+        },
+        "build_error_code": {
+          "type": "string"
+        },
+        "cached_node_count": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "warm_ready_count": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "ComputeTemplate is a reusable, cacheable runtime blueprint available to any\ntarka.run workload (functions, batch jobs, sandboxes, and always-on apps)."
+    },
     "v1ComputeWorkload": {
       "type": "object",
       "properties": {
@@ -12948,6 +14093,27 @@
           "type": "integer",
           "format": "int32",
           "description": "Number of triggers attached to this workload."
+        },
+        "execution": {
+          "$ref": "#/definitions/v1WorkloadExecutionConfig",
+          "description": "Arbitrary code execution and terminal capability settings."
+        },
+        "template_alias": {
+          "type": "string",
+          "description": "Alias of the cached ComputeTemplate backing this workload, if any."
+        },
+        "legacy_host_alias": {
+          "type": "string",
+          "description": "Preserved legacy hostname alias (for example *.tarka.site) if migrated."
+        },
+        "active_instances": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Number of currently running instances for this workload."
+        },
+        "preset": {
+          "type": "string",
+          "description": "Preset used when the workload was created (informational only)."
         }
       },
       "description": "Stable inventory metadata. IDs are shared with the corresponding profile API."
@@ -13698,6 +14864,36 @@
         }
       }
     },
+    "v1CreateWorkloadTriggerRequest": {
+      "type": "object",
+      "properties": {
+        "org_id": {
+          "type": "string"
+        },
+        "workload_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Defaults to true when omitted."
+        },
+        "cron": {
+          "$ref": "#/definitions/v1CronTriggerConfig"
+        },
+        "webhook": {
+          "$ref": "#/definitions/v1WebhookTriggerConfig"
+        },
+        "database_event": {
+          "$ref": "#/definitions/v1DatabaseEventTriggerConfig"
+        },
+        "workload_event": {
+          "$ref": "#/definitions/v1WorkloadEventTriggerConfig"
+        }
+      }
+    },
     "v1CronTriggerConfig": {
       "type": "object",
       "properties": {
@@ -14294,6 +15490,27 @@
         }
       }
     },
+    "v1GetWorkloadRunLogsResponse": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "v1GitHubSourceAuthorization": {
       "type": "object",
       "properties": {
@@ -14832,6 +16049,18 @@
         },
         "next_page_token": {
           "type": "string"
+        }
+      }
+    },
+    "v1ListComputeTemplatesResponse": {
+      "type": "object",
+      "properties": {
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ComputeTemplate"
+          }
         }
       }
     },
@@ -15462,6 +16691,33 @@
         }
       },
       "description": "ListUsageEventsResponse contains records in newest-first order."
+    },
+    "v1ListWorkloadRunsResponse": {
+      "type": "object",
+      "properties": {
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1WorkloadRun"
+          }
+        },
+        "next_page_token": {
+          "type": "string"
+        }
+      }
+    },
+    "v1ListWorkloadTerminalTargetsResponse": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1WorkloadTerminalTarget"
+          }
+        }
+      }
     },
     "v1ListWorkloadTriggersResponse": {
       "type": "object",
@@ -17074,6 +18330,77 @@
         }
       }
     },
+    "v1TemplateCacheTier": {
+      "type": "string",
+      "enum": [
+        "TEMPLATE_CACHE_TIER_UNSPECIFIED",
+        "TEMPLATE_CACHE_TIER_ON_DEMAND",
+        "TEMPLATE_CACHE_TIER_NODE_CACHE",
+        "TEMPLATE_CACHE_TIER_WARM_POOL"
+      ],
+      "default": "TEMPLATE_CACHE_TIER_UNSPECIFIED",
+      "description": "TemplateCacheTier controls how aggressively a ComputeTemplate is cached on\ncompute workers for fast cold starts.\n\n - TEMPLATE_CACHE_TIER_ON_DEMAND: Pull image layers on demand when a workload starts.\n - TEMPLATE_CACHE_TIER_NODE_CACHE: Pre-pull OCI layers onto compute nodes so cold starts skip registry downloads.\n - TEMPLATE_CACHE_TIER_WARM_POOL: Pre-pull layers and maintain pre-booted warm pods for sub-second starts."
+    },
+    "v1TemplateDependencyManifest": {
+      "type": "object",
+      "properties": {
+        "base_template_alias": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "requirements_txt": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "package_json": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "dockerfile": {
+          "type": "string",
+          "maxLength": 65536
+        }
+      },
+      "description": "TemplateDependencyManifest layers Python, Node, or Dockerfile customizations\nonto a built-in base template using rootless BuildKit."
+    },
+    "v1TemplateSource": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "Digest-pinned OCI image reference.",
+          "maxLength": 512
+        },
+        "build": {
+          "$ref": "#/definitions/v1ContainerBuildImage",
+          "description": "Completed GitHub or Hosted Git source build in the organization."
+        },
+        "dependencies": {
+          "$ref": "#/definitions/v1TemplateDependencyManifest",
+          "description": "Dependency manifest or Dockerfile layered onto a built-in base."
+        },
+        "compose_yaml": {
+          "type": "string",
+          "description": "Multi-container Docker Compose blueprint.",
+          "maxLength": 524288
+        }
+      },
+      "description": "TemplateSource selects how a ComputeTemplate revision is produced."
+    },
+    "v1TemplateStatus": {
+      "type": "string",
+      "enum": [
+        "TEMPLATE_STATUS_UNSPECIFIED",
+        "TEMPLATE_STATUS_PENDING",
+        "TEMPLATE_STATUS_BUILDING",
+        "TEMPLATE_STATUS_READY",
+        "TEMPLATE_STATUS_FAILED",
+        "TEMPLATE_STATUS_DELETED"
+      ],
+      "default": "TEMPLATE_STATUS_UNSPECIFIED",
+      "description": "TemplateStatus describes the lifecycle of a reusable ComputeTemplate."
+    },
     "v1TriggerDelivery": {
       "type": "object",
       "properties": {
@@ -17120,6 +18447,67 @@
       ],
       "default": "TRIGGER_KIND_UNSPECIFIED",
       "description": "TriggerKind classifies how a compute workload is automatically invoked or\nwoken.\n\n - TRIGGER_KIND_CRON: Fires on a UTC 5-field cron schedule.\n - TRIGGER_KIND_WEBHOOK: Fires on an inbound HTTP request to a generated *.tarka.run webhook URL.\n - TRIGGER_KIND_DATABASE_EVENT: Fires before or after a Managed Database record create, update, or delete.\nA before hook runs synchronously. An after hook follows a committed write.\n - TRIGGER_KIND_WORKLOAD_EVENT: Fires on lifecycle events emitted by another workload in the same project."
+    },
+    "v1UnifiedWorkloadSpec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 63,
+          "minLength": 2,
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "source": {
+          "$ref": "#/definitions/v1WorkloadSource"
+        },
+        "location": {
+          "type": "string",
+          "description": "Optional placement location. Omission selects the active platform location.",
+          "maxLength": 16,
+          "pattern": "^([a-z]{2}-[0-9]{1,3})?$"
+        },
+        "runtime": {
+          "$ref": "#/definitions/v1WorkloadRuntime"
+        },
+        "access": {
+          "$ref": "#/definitions/v1WorkloadAccess"
+        },
+        "execution": {
+          "$ref": "#/definitions/v1WorkloadExecutionConfig"
+        },
+        "preset": {
+          "type": "string",
+          "description": "Optional preset hint (\"function\", \"batch_job\", \"sandbox\", \"always_on\", or\n\"custom\") used to seed omitted defaults without locking capabilities.",
+          "maxLength": 32,
+          "pattern": "^(|function|batch_job|sandbox|always_on|custom)$"
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Non-secret environment variables. Store credentials in project secrets and\ngrant them through WorkloadAccess.environment."
+        },
+        "initial_triggers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CreateWorkloadTriggerRequest"
+          },
+          "description": "Optional triggers attached atomically when creating the workload.",
+          "maxItems": 16
+        },
+        "expected_revision": {
+          "type": "string",
+          "format": "uint64",
+          "description": "Optimistic concurrency revision. Zero on creation."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "description": "UnifiedWorkloadSpec defines any workload on tarka.run using shared levers\nfor source, lifecycle, resources, volumes, triggers, code execution, and\nplatform access."
     },
     "v1UploadConnectionSecretResponse": {
       "type": "object",
@@ -17518,6 +18906,86 @@
       },
       "description": "WorkloadEventTriggerConfig chains a workload to lifecycle events emitted by\nanother workload in the same project."
     },
+    "v1WorkloadExecutionConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string",
+          "description": "\"auto\" (default), \"command\", \"python\", or \"node\".",
+          "maxLength": 16,
+          "pattern": "^(|auto|command|python|node)$"
+        },
+        "terminal_enabled": {
+          "type": "boolean",
+          "description": "Enables interactive PTY terminal sessions through tarka-exec."
+        },
+        "max_exec_timeout_seconds": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Maximum seconds per single :execute invocation. Defaults to 30; bounds 1..300.",
+          "maximum": 300,
+          "minimum": 1
+        },
+        "untrusted_isolation": {
+          "type": "boolean",
+          "description": "Enforces dedicated runner UID + seccomp isolation for untrusted code snippets\nand defaults http://tarka platform access capabilities to disabled."
+        }
+      },
+      "description": "WorkloadExecutionConfig enables arbitrary command/code execution and optional\ninteractive PTY terminals inside any compute workload via tarka-exec."
+    },
+    "v1WorkloadExecutionResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workload_id": {
+          "type": "string"
+        },
+        "instance_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "running, succeeded, failed, timed_out, or cancelled."
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "output_truncated": {
+          "type": "boolean"
+        },
+        "error_code": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "output_expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "v1WorkloadGatewayAccess": {
       "type": "object",
       "properties": {
@@ -17613,8 +19081,8 @@
         "max_lifetime_seconds": {
           "type": "integer",
           "format": "int32",
-          "description": "Maximum lifetime in seconds for a session or run. Zero permits renewable\nSandbox sessions. Each Batch Job run requires a bounded reservation with\na positive timeout. Continuous Jobs start separately funded successors.\nBounds: 0..86400.",
-          "maximum": 86400
+          "description": "Maximum lifetime in seconds for a session or run. Zero permits indefinite\nalways-on or renewable workloads. Batch runs accept up to 30 days.\nBounds: 0..2592000.",
+          "maximum": 2592000
         },
         "min_replicas": {
           "type": "integer",
@@ -17649,7 +19117,7 @@
         "WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION"
       ],
       "default": "WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED",
-      "description": "WorkloadLifecycleMode controls when and how long a compute workload runs.\nEach product profile provides a default mode that callers may override.\n\n - WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON: Maintains min_replicas using prepaid compute. Each completed Batch Job\nrun is replaced through fresh quote and credit admission. A US Sandbox\nstarts a new process when its five-minute regional allocation expires.\nDefault for hosted_agent; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO: Starts on demand (request, trigger, or wake) and scales to zero after\nidle_timeout_seconds without activity. Default for http_service and\nmanaged_database; available on every compute surface.\n - WORKLOAD_LIFECYCLE_MODE_SESSION: Runs an interactive session up to max_lifetime_seconds. Default for\ncode_sandbox and container_session.\n - WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION: Runs once to completion and retains exit status and logs. Default for\nbatch_job."
+      "description": "WorkloadLifecycleMode controls when and how long a compute workload runs.\n\n - WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON: Maintains min_replicas continuously using rolling prepaid compute leases.\n - WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO: Starts on demand (HTTP request, trigger, or :execute) and scales to zero\nafter idle_timeout_seconds without activity.\n - WORKLOAD_LIFECYCLE_MODE_SESSION: Runs an interactive session up to max_lifetime_seconds.\n - WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION: Runs once to completion (seconds up to 30 days) and retains exit status\nand logs."
     },
     "v1WorkloadResources": {
       "type": "object",
@@ -17678,13 +19146,59 @@
       },
       "description": "WorkloadResources overrides CPU, memory, and ephemeral scratch bounds for a\nworkload. Omitted fields use the product profile's default allocation."
     },
+    "v1WorkloadRun": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workload_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "status": {
+          "type": "string",
+          "description": "queued, starting, running, stopping, succeeded, failed, cancelled, or expired."
+        },
+        "attempt": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "exit_code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "failure_code": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "v1WorkloadRuntime": {
       "type": "object",
       "properties": {
         "version": {
           "type": "string",
           "format": "uint64",
-          "description": "Output only. Zero while the workload still uses pure profile defaults.",
+          "description": "Output only. Zero while the workload still uses pure defaults.",
           "readOnly": true
         },
         "lifecycle": {
@@ -17698,9 +19212,37 @@
         },
         "topology": {
           "$ref": "#/definitions/v1WorkloadTopology"
+        },
+        "execution": {
+          "$ref": "#/definitions/v1WorkloadExecutionConfig"
         }
       },
-      "description": "WorkloadRuntime describes the editable runtime attributes shared across\nevery compute product surface (sandboxes, agent hosts, functions, batch jobs,\nand managed databases). Profile defaults apply to any unset field."
+      "description": "WorkloadRuntime describes the editable runtime attributes shared across\nevery compute workload on tarka.run and managed databases."
+    },
+    "v1WorkloadSource": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "Built-in or organization ComputeTemplate ID or alias.",
+          "maxLength": 128
+        },
+        "image": {
+          "type": "string",
+          "description": "Digest-pinned OCI image reference.",
+          "maxLength": 512
+        },
+        "build": {
+          "$ref": "#/definitions/v1ContainerBuildImage",
+          "description": "Completed GitHub or Hosted Git source build in the organization."
+        },
+        "compose_yaml": {
+          "type": "string",
+          "description": "Inline multi-container Docker Compose YAML specification.",
+          "maxLength": 524288
+        }
+      },
+      "description": "WorkloadSource selects the container image, cached template, Git build, or\nDocker Compose stack that powers a unified tarka.run workload."
     },
     "v1WorkloadStorageAccess": {
       "type": "object",
@@ -17749,6 +19291,61 @@
             "type": "string"
           },
           "description": "read (get, list, and presigned downloads) or write (put, delete, and\npresigned uploads)."
+        }
+      }
+    },
+    "v1WorkloadTerminal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/definitions/v1WorkloadTerminalTarget"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "v1WorkloadTerminalOutput": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "format": "byte"
+        },
+        "next_offset": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "output_lost": {
+          "type": "boolean"
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "exit_code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "error_code": {
+          "type": "string"
+        }
+      }
+    },
+    "v1WorkloadTerminalTarget": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "instance_id": {
+          "type": "string"
+        },
+        "container_name": {
+          "type": "string"
         }
       }
     },
@@ -18000,12 +19597,21 @@
           "format": "uint64"
         }
       }
+    },
+    "v1WriteWorkloadTerminalResponse": {
+      "type": "object",
+      "properties": {
+        "acknowledged_sequence": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
     }
   },
   "securityDefinitions": {
     "bearerAuth": {
       "type": "apiKey",
-      "description": "Bearer Tarka account access token. Sandbox RPCs also accept a tk_live_ key with the sandboxes scope, and database RPCs one with the databases scope. DatabaseService additionally accepts project identity tokens and agent runtime credentials.",
+      "description": "Bearer Tarka account access token. Compute and sandbox RPCs also accept a tk_live_ key with the compute or sandboxes scope, and database RPCs one with the databases scope. DatabaseService additionally accepts project identity tokens and agent runtime credentials.",
       "name": "Authorization",
       "in": "header"
     }
