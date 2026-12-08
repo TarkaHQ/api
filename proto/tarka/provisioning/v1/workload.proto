@@ -1,0 +1,264 @@
+// Copyright 2026 Tarka
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package tarka.provisioning.v1;
+
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "tarka/provisioning/v1/container.proto";
+import "tarka/provisioning/v1/runtime.proto";
+import "tarka/provisioning/v1/triggers.proto";
+
+option csharp_namespace = "Tarka.Provisioning.V1";
+option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
+option java_multiple_files = true;
+option java_outer_classname = "WorkloadProto";
+option java_package = "com.tarka.provisioning.v1";
+
+// WorkloadSource selects the container image, cached template, Git build, or
+// Docker Compose stack that powers a unified tarka.run workload.
+message WorkloadSource {
+  oneof source {
+    // Built-in or organization ComputeTemplate ID or alias.
+    string template = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 128}];
+    // Digest-pinned OCI image reference.
+    string image = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 512}];
+    // Completed GitHub or Hosted Git source build in the organization.
+    ContainerBuildImage build = 3;
+    // Inline multi-container Docker Compose YAML specification.
+    string compose_yaml = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 524288}];
+  }
+}
+
+// UnifiedWorkloadSpec defines any workload on tarka.run using shared levers
+// for source, lifecycle, resources, volumes, triggers, code execution, and
+// platform access.
+message UnifiedWorkloadSpec {
+  string name = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    min_length: 2
+    max_length: 63
+    pattern: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+  }];
+  WorkloadSource source = 2;
+  // Optional placement location. Omission selects the active platform location.
+  string location = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    max_length: 16
+    pattern: "^([a-z]{2}-[0-9]{1,3})?$"
+  }];
+  WorkloadRuntime runtime = 4;
+  WorkloadAccess access = 5;
+  WorkloadExecutionConfig execution = 6;
+  // Optional preset hint ("function", "batch_job", "sandbox", "always_on", or
+  // "custom") used to seed omitted defaults without locking capabilities.
+  string preset = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    max_length: 32
+    pattern: "^(|function|batch_job|sandbox|always_on|custom)$"
+  }];
+  // Non-secret environment variables. Store credentials in project secrets and
+  // grant them through WorkloadAccess.environment.
+  map<string, string> env = 8;
+  // Optional triggers attached atomically when creating the workload.
+  repeated CreateWorkloadTriggerRequest initial_triggers = 9 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_items: 16}];
+  // Optimistic concurrency revision. Zero on creation.
+  uint64 expected_revision = 10;
+  string idempotency_key = 11 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 128}];
+}
+
+message UpdateComputeWorkloadRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  UnifiedWorkloadSpec spec = 3;
+}
+
+message DeleteComputeWorkloadRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  uint64 expected_revision = 3;
+}
+
+message SetComputeWorkloadPowerRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  // True starts/wakes the workload; false pauses/sleeps active instances.
+  bool running = 3;
+}
+
+// ExecuteWorkloadRequest runs arbitrary code or an argv command inside any
+// workload that has execution.enabled set to true.
+message ExecuteWorkloadRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  // Python or Node.js source code executed by the workload's language runner.
+  string code = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 131072}];
+  // Arbitrary argv executed directly inside the container filesystem.
+  repeated string command = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_items: 128}];
+  // Standard input passed verbatim to the executed process.
+  string stdin = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 65536}];
+  // Execution timeout in seconds (1..max_exec_timeout_seconds).
+  int32 timeout_seconds = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 300
+  }];
+  // Optional Compose service name when targeting a multi-container workload.
+  string target_service = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 64}];
+  string idempotency_key = 8 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 128}];
+}
+
+message GetWorkloadExecutionRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string execution_id = 3;
+}
+
+message WorkloadExecutionResult {
+  string id = 1;
+  string workload_id = 2;
+  string instance_id = 3;
+  // running, succeeded, failed, timed_out, or cancelled.
+  string status = 4;
+  string stdout = 5;
+  string stderr = 6;
+  int32 exit_code = 7;
+  int32 duration_ms = 8;
+  bool output_truncated = 9;
+  string error_code = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp completed_at = 12;
+  google.protobuf.Timestamp output_expires_at = 13;
+}
+
+message StartWorkloadRunRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  repeated string command_override = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_items: 128}];
+  map<string, string> env_override = 4;
+  // Optional run timeout in seconds (10..2592000, up to 30 days).
+  optional int32 max_runtime_seconds = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 10
+    maximum: 2592000
+  }];
+  string idempotency_key = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 128}];
+}
+
+message WorkloadRun {
+  string id = 1;
+  string workload_id = 2;
+  uint64 revision = 3;
+  // queued, starting, running, stopping, succeeded, failed, cancelled, or expired.
+  string status = 4;
+  int32 attempt = 5;
+  optional int32 exit_code = 6;
+  string failure_code = 7;
+  int32 duration_ms = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp started_at = 10;
+  google.protobuf.Timestamp finished_at = 11;
+}
+
+message ListWorkloadRunsRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  // Defaults to 50 and is capped at 100.
+  uint32 page_size = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 100}];
+  string page_token = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 1024}];
+}
+
+message ListWorkloadRunsResponse {
+  repeated WorkloadRun runs = 1;
+  string next_page_token = 2;
+}
+
+message GetWorkloadRunRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string run_id = 3;
+}
+
+message CancelWorkloadRunRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string run_id = 3;
+}
+
+message GetWorkloadRunLogsRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string run_id = 3;
+}
+
+message GetWorkloadRunLogsResponse {
+  string run_id = 1;
+  string stdout = 2;
+  string stderr = 3;
+  bool truncated = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message ListWorkloadTerminalTargetsRequest {
+  string org_id = 1;
+  string workload_id = 2;
+}
+
+message WorkloadTerminalTarget {
+  string service = 1;
+  string instance_id = 2;
+  string container_name = 3;
+}
+
+message ListWorkloadTerminalTargetsResponse {
+  repeated WorkloadTerminalTarget targets = 1;
+}
+
+message CreateWorkloadTerminalRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string service = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 64}];
+  uint32 cols = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 500}];
+  uint32 rows = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 200}];
+}
+
+message WorkloadTerminal {
+  string id = 1;
+  WorkloadTerminalTarget target = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message ReadWorkloadTerminalRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string terminal_id = 3;
+  uint64 offset = 4;
+}
+
+message WorkloadTerminalOutput {
+  bytes data = 1;
+  uint64 next_offset = 2;
+  bool output_lost = 3;
+  bool closed = 4;
+  int32 exit_code = 5;
+  string error_code = 6;
+}
+
+message WriteWorkloadTerminalRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string terminal_id = 3;
+  bytes data = 4;
+  uint64 input_sequence = 5;
+  uint32 cols = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 500}];
+  uint32 rows = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {maximum: 200}];
+}
+
+message WriteWorkloadTerminalResponse {
+  uint64 acknowledged_sequence = 1;
+}
+
+message CloseWorkloadTerminalRequest {
+  string org_id = 1;
+  string workload_id = 2;
+  string terminal_id = 3;
+}
+
+message CloseWorkloadTerminalResponse {}

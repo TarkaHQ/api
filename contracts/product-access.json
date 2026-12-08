@@ -23,22 +23,29 @@
       "api_key_scope": true
     },
     {
+      "id": "compute",
+      "label": "Compute (tarka.run)",
+      "description": "Unified containers, functions, batch jobs, sandboxes, and always-on workloads",
+      "group": "compute",
+      "api_key_scope": true
+    },
+    {
       "id": "agents",
-      "label": "Agent hosts",
+      "label": "Agent hosts (legacy)",
       "description": "Managed long-running agent containers",
       "group": "compute",
       "api_key_scope": false
     },
     {
       "id": "jobs",
-      "label": "Compute jobs",
+      "label": "Compute jobs (legacy)",
       "description": "Managed batch and scheduled compute",
       "group": "compute",
       "api_key_scope": false
     },
     {
       "id": "sandboxes",
-      "label": "Code sandboxes",
+      "label": "Code sandboxes (legacy)",
       "description": "Isolated code execution environments",
       "group": "compute",
       "api_key_scope": true
@@ -91,8 +98,9 @@
     },
     {
       "id": "compute",
-      "label": "Compute beta",
+      "label": "Compute",
       "products": [
+        "compute",
         "agents",
         "jobs",
         "sandboxes"
@@ -105,6 +113,7 @@
         "himalaya",
         "inference",
         "utilities",
+        "compute",
         "agents",
         "jobs",
         "sandboxes",
