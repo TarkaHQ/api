@@ -218,6 +218,14 @@
             "type": "boolean",
             "description": "Whether this caller must verify this organization before product use."
           },
+          "khalti_verification_eligible": {
+            "type": "boolean",
+            "description": "A verified live Khalti top-up would satisfy this caller's current verification requirement for the organization. Offer a top-up for verification only when this is true and live Khalti checkout is available."
+          },
+          "livemode": {
+            "type": "boolean",
+            "description": "When Stripe is enabled, whether it uses live mode. Only a verified live card can satisfy verification."
+          },
           "has_verified_card": {
             "type": "boolean",
             "description": "The organization has an attached, successfully verified, unexpired live-mode card."
