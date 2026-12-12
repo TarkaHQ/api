@@ -19,7 +19,9 @@ import "tarka/provisioning/v1/registry_credentials.proto";
 import "tarka/provisioning/v1/runtime.proto";
 import "tarka/provisioning/v1/sandbox.proto";
 import "tarka/provisioning/v1/source_builds.proto";
+import "tarka/provisioning/v1/template.proto";
 import "tarka/provisioning/v1/triggers.proto";
+import "tarka/provisioning/v1/workload.proto";
 
 option csharp_namespace = "Tarka.Provisioning.V1";
 option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
@@ -29,8 +31,8 @@ option java_package = "com.tarka.provisioning.v1";
 option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
   info: {
     title: "Tarka Control API"
-    description: "Organization-scoped provisioning, credentials, policy, usage, storage, Hosted Git, and sandbox management."
-    version: "1.38.0"
+    description: "Organization-scoped provisioning, credentials, policy, usage, storage, Hosted Git, and unified compute management."
+    version: "1.39.0"
   }
   host: "tarka.rest"
   schemes: HTTPS
@@ -43,7 +45,7 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
         type: TYPE_API_KEY
         in: IN_HEADER
         name: "Authorization"
-        description: "Bearer Tarka account access token. Sandbox RPCs also accept a tk_live_ key with the sandboxes scope, and database RPCs one with the databases scope. DatabaseService additionally accepts project identity tokens and agent runtime credentials."
+        description: "Bearer Tarka account access token. Compute and sandbox RPCs also accept a tk_live_ key with the compute or sandboxes scope, and database RPCs one with the databases scope. DatabaseService additionally accepts project identity tokens and agent runtime credentials."
       }
     }
   }
@@ -175,6 +177,134 @@ service ProvisioningService {
       post: "/control/v1/orgs/{org_id}/compute/workloads"
       body: "*"
     };
+  }
+
+  // Updates a unified tarka.run compute workload and deploys a new revision.
+  rpc UpdateComputeWorkload(UpdateComputeWorkloadRequest) returns (ComputeWorkload) {
+    option (google.api.http) = {
+      patch: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}"
+      body: "*"
+    };
+  }
+
+  // Stops and deletes a unified compute workload.
+  rpc DeleteComputeWorkload(DeleteComputeWorkloadRequest) returns (ComputeWorkload) {
+    option (google.api.http) = {delete: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}"};
+  }
+
+  // Starts/wakes or pauses/sleeps a unified compute workload.
+  rpc SetComputeWorkloadPower(SetComputeWorkloadPowerRequest) returns (ComputeWorkload) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}:power"
+      body: "*"
+    };
+  }
+
+  // Runs arbitrary code or an argv command in any workload with execution enabled.
+  rpc ExecuteWorkload(ExecuteWorkloadRequest) returns (WorkloadExecutionResult) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}:execute"
+      body: "*"
+    };
+  }
+
+  // Returns status and retained output for a workload execution.
+  rpc GetWorkloadExecution(GetWorkloadExecutionRequest) returns (WorkloadExecutionResult) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/executions/{execution_id}"};
+  }
+
+  // Starts a new run-to-completion execution for a unified compute workload.
+  rpc StartWorkloadRun(StartWorkloadRunRequest) returns (WorkloadRun) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs"
+      body: "*"
+    };
+  }
+
+  // Lists run history for a unified compute workload, newest first.
+  rpc ListWorkloadRuns(ListWorkloadRunsRequest) returns (ListWorkloadRunsResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs"};
+  }
+
+  // Returns one run record for a unified compute workload.
+  rpc GetWorkloadRun(GetWorkloadRunRequest) returns (WorkloadRun) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs/{run_id}"};
+  }
+
+  // Cancels a queued or active run for a unified compute workload.
+  rpc CancelWorkloadRun(CancelWorkloadRunRequest) returns (WorkloadRun) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs/{run_id}:cancel"
+      body: "*"
+    };
+  }
+
+  // Returns retained stdout and stderr logs for a workload run.
+  rpc GetWorkloadRunLogs(GetWorkloadRunLogsRequest) returns (GetWorkloadRunLogsResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/runs/{run_id}/logs"};
+  }
+
+  // Lists interactive terminal targets for a unified compute workload.
+  rpc ListWorkloadTerminalTargets(ListWorkloadTerminalTargetsRequest) returns (ListWorkloadTerminalTargetsResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminal-targets"};
+  }
+
+  // Opens an interactive PTY terminal session inside a workload via tarka-exec.
+  rpc CreateWorkloadTerminal(CreateWorkloadTerminalRequest) returns (WorkloadTerminal) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals"
+      body: "*"
+    };
+  }
+
+  // Reads incremental output from an open workload terminal session.
+  rpc ReadWorkloadTerminal(ReadWorkloadTerminalRequest) returns (WorkloadTerminalOutput) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals/{terminal_id}"};
+  }
+
+  // Writes input bytes or resizes an open workload terminal session.
+  rpc WriteWorkloadTerminal(WriteWorkloadTerminalRequest) returns (WriteWorkloadTerminalResponse) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals/{terminal_id}/write"
+      body: "*"
+    };
+  }
+
+  // Closes an open workload terminal session.
+  rpc CloseWorkloadTerminal(CloseWorkloadTerminalRequest) returns (CloseWorkloadTerminalResponse) {
+    option (google.api.http) = {delete: "/control/v1/orgs/{org_id}/compute/workloads/{workload_id}/terminals/{terminal_id}"};
+  }
+
+  // Lists built-in and organization-owned cached compute templates.
+  rpc ListComputeTemplates(ListComputeTemplatesRequest) returns (ListComputeTemplatesResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/templates"};
+  }
+
+  // Creates a reusable cached compute template from an image, dependency manifest,
+  // Git source build, or Docker Compose blueprint.
+  rpc CreateComputeTemplate(CreateComputeTemplateRequest) returns (ComputeTemplate) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/templates"
+      body: "*"
+    };
+  }
+
+  // Returns one cached compute template by ID or alias.
+  rpc GetComputeTemplate(GetComputeTemplateRequest) returns (ComputeTemplate) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/templates/{template_id}"};
+  }
+
+  // Updates a cached compute template's source, defaults, or cache tier.
+  rpc UpdateComputeTemplate(UpdateComputeTemplateRequest) returns (ComputeTemplate) {
+    option (google.api.http) = {
+      patch: "/control/v1/orgs/{org_id}/templates/{template_id}"
+      body: "*"
+    };
+  }
+
+  // Deletes an organization-owned cached compute template.
+  rpc DeleteComputeTemplate(DeleteComputeTemplateRequest) returns (ComputeTemplate) {
+    option (google.api.http) = {delete: "/control/v1/orgs/{org_id}/templates/{template_id}"};
   }
 
   // Returns the platform services the workload reaches at http://tarka, with
@@ -2133,6 +2263,16 @@ message ComputeWorkload {
   WorkloadRuntime runtime = 15;
   // Number of triggers attached to this workload.
   int32 trigger_count = 16;
+  // Arbitrary code execution and terminal capability settings.
+  WorkloadExecutionConfig execution = 17;
+  // Alias of the cached ComputeTemplate backing this workload, if any.
+  string template_alias = 18;
+  // Preserved legacy hostname alias (for example *.tarka.site) if migrated.
+  string legacy_host_alias = 19;
+  // Number of currently running instances for this workload.
+  int32 active_instances = 20;
+  // Preset used when the workload was created (informational only).
+  string preset = 21;
 }
 
 message ListComputeWorkloadsRequest {
@@ -2143,6 +2283,8 @@ message ListComputeWorkloadsRequest {
   // When true, includes managed databases as managed_database compute
   // workloads in the inventory.
   bool include_databases = 5;
+  // When true, returns only unified tarka.run workloads.
+  bool unified_only = 6;
 }
 
 message ListComputeWorkloadsResponse {
@@ -2164,6 +2306,7 @@ message CreateComputeWorkloadRequest {
     CreateCodeSandboxRequest code_sandbox = 4;
     HTTPServiceSpec http_service = 5;
     CreateManagedDatabaseRequest managed_database = 9;
+    UnifiedWorkloadSpec unified = 10;
   }
   // Project that owns the workload. Empty selects the organization's default
   // project for a new workload and keeps the project of an existing one.

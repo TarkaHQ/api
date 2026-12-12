@@ -14,23 +14,17 @@ option java_outer_classname = "RuntimeProto";
 option java_package = "com.tarka.provisioning.v1";
 
 // WorkloadLifecycleMode controls when and how long a compute workload runs.
-// Each product profile provides a default mode that callers may override.
 enum WorkloadLifecycleMode {
   WORKLOAD_LIFECYCLE_MODE_UNSPECIFIED = 0;
-  // Maintains min_replicas using prepaid compute. Each completed Batch Job
-  // run is replaced through fresh quote and credit admission. A US Sandbox
-  // starts a new process when its five-minute regional allocation expires.
-  // Default for hosted_agent; available on every compute surface.
+  // Maintains min_replicas continuously using rolling prepaid compute leases.
   WORKLOAD_LIFECYCLE_MODE_ALWAYS_ON = 1;
-  // Starts on demand (request, trigger, or wake) and scales to zero after
-  // idle_timeout_seconds without activity. Default for http_service and
-  // managed_database; available on every compute surface.
+  // Starts on demand (HTTP request, trigger, or :execute) and scales to zero
+  // after idle_timeout_seconds without activity.
   WORKLOAD_LIFECYCLE_MODE_SCALE_TO_ZERO = 2;
-  // Runs an interactive session up to max_lifetime_seconds. Default for
-  // code_sandbox and container_session.
+  // Runs an interactive session up to max_lifetime_seconds.
   WORKLOAD_LIFECYCLE_MODE_SESSION = 3;
-  // Runs once to completion and retains exit status and logs. Default for
-  // batch_job.
+  // Runs once to completion (seconds up to 30 days) and retains exit status
+  // and logs.
   WORKLOAD_LIFECYCLE_MODE_RUN_TO_COMPLETION = 4;
 }
 
@@ -58,13 +52,12 @@ message WorkloadLifecycle {
     minimum: 10
     maximum: 3600
   }];
-  // Maximum lifetime in seconds for a session or run. Zero permits renewable
-  // Sandbox sessions. Each Batch Job run requires a bounded reservation with
-  // a positive timeout. Continuous Jobs start separately funded successors.
-  // Bounds: 0..86400.
+  // Maximum lifetime in seconds for a session or run. Zero permits indefinite
+  // always-on or renewable workloads. Batch runs accept up to 30 days.
+  // Bounds: 0..2592000.
   optional int32 max_lifetime_seconds = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
     minimum: 0
-    maximum: 86400
+    maximum: 2592000
   }];
   // Minimum warm/active replicas. Forced to >=1 when mode is ALWAYS_ON and 0
   // when mode is SCALE_TO_ZERO. Bounds: 0..4.
@@ -167,16 +160,37 @@ message WorkloadTopology {
   bool clear_command = 7;
 }
 
+// WorkloadExecutionConfig enables arbitrary command/code execution and optional
+// interactive PTY terminals inside any compute workload via tarka-exec.
+message WorkloadExecutionConfig {
+  bool enabled = 1;
+  // "auto" (default), "command", "python", or "node".
+  string mode = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    max_length: 16
+    pattern: "^(|auto|command|python|node)$"
+  }];
+  // Enables interactive PTY terminal sessions through tarka-exec.
+  bool terminal_enabled = 3;
+  // Maximum seconds per single :execute invocation. Defaults to 30; bounds 1..300.
+  optional int32 max_exec_timeout_seconds = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 1
+    maximum: 300
+  }];
+  // Enforces dedicated runner UID + seccomp isolation for untrusted code snippets
+  // and defaults http://tarka platform access capabilities to disabled.
+  bool untrusted_isolation = 5;
+}
+
 // WorkloadRuntime describes the editable runtime attributes shared across
-// every compute product surface (sandboxes, agent hosts, functions, batch jobs,
-// and managed databases). Profile defaults apply to any unset field.
+// every compute workload on tarka.run and managed databases.
 message WorkloadRuntime {
-  // Output only. Zero while the workload still uses pure profile defaults.
+  // Output only. Zero while the workload still uses pure defaults.
   uint64 version = 1;
   WorkloadLifecycle lifecycle = 2;
   WorkloadResources resources = 3;
   WorkloadStorageConfig storage = 4;
   WorkloadTopology topology = 5;
+  WorkloadExecutionConfig execution = 6;
 }
 
 // GetWorkloadRuntimeRequest reads the resolved runtime configuration of a

@@ -92,6 +92,28 @@ service InferenceService {
       response_body: "body"
     };
   }
+  // Answers typed questions about a state with a decision model: each answer
+  // is a probability distribution (choice, noul, score), never generated text.
+  // The body is OpenRouter's Decisions API body; /api/alpha/decisions and the
+  // TypeSafe-compatible /api/v1/systemone accept the same body as drop-in
+  // replacements and answer errors in OpenRouter's error body.
+  rpc CreateDecisions(OpenAIRequest) returns (OpenAIResponse) {
+    option (google.api.http) = {
+      post: "/v1/decisions"
+      body: "body"
+      response_body: "body"
+      additional_bindings: {
+        post: "/api/alpha/decisions"
+        body: "body"
+        response_body: "body"
+      }
+      additional_bindings: {
+        post: "/api/v1/systemone"
+        body: "body"
+        response_body: "body"
+      }
+    };
+  }
   rpc CreateResponse(OpenAIRequest) returns (OpenAIResponse) {
     option (google.api.http) = {
       post: "/v1/responses"

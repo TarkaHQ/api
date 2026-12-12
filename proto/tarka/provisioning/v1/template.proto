@@ -1,0 +1,148 @@
+// Copyright 2026 Tarka
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package tarka.provisioning.v1;
+
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "tarka/provisioning/v1/container.proto";
+import "tarka/provisioning/v1/runtime.proto";
+
+option csharp_namespace = "Tarka.Provisioning.V1";
+option go_package = "github.com/TarkaHQ/api/gen/go/tarka/provisioning/v1;provisioningv1";
+option java_multiple_files = true;
+option java_outer_classname = "TemplateProto";
+option java_package = "com.tarka.provisioning.v1";
+
+// TemplateCacheTier controls how aggressively a ComputeTemplate is cached on
+// compute workers for fast cold starts.
+enum TemplateCacheTier {
+  TEMPLATE_CACHE_TIER_UNSPECIFIED = 0;
+  // Pull image layers on demand when a workload starts.
+  TEMPLATE_CACHE_TIER_ON_DEMAND = 1;
+  // Pre-pull OCI layers onto compute nodes so cold starts skip registry downloads.
+  TEMPLATE_CACHE_TIER_NODE_CACHE = 2;
+  // Pre-pull layers and maintain pre-booted warm pods for sub-second starts.
+  TEMPLATE_CACHE_TIER_WARM_POOL = 3;
+}
+
+// TemplateStatus describes the lifecycle of a reusable ComputeTemplate.
+enum TemplateStatus {
+  TEMPLATE_STATUS_UNSPECIFIED = 0;
+  TEMPLATE_STATUS_PENDING = 1;
+  TEMPLATE_STATUS_BUILDING = 2;
+  TEMPLATE_STATUS_READY = 3;
+  TEMPLATE_STATUS_FAILED = 4;
+  TEMPLATE_STATUS_DELETED = 5;
+}
+
+// TemplateDependencyManifest layers Python, Node, or Dockerfile customizations
+// onto a built-in base template using rootless BuildKit.
+message TemplateDependencyManifest {
+  string base_template_alias = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    min_length: 1
+    max_length: 64
+  }];
+  oneof manifest {
+    string requirements_txt = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 65536}];
+    string package_json = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 65536}];
+    string dockerfile = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 65536}];
+  }
+}
+
+// TemplateSource selects how a ComputeTemplate revision is produced.
+message TemplateSource {
+  oneof source {
+    // Digest-pinned OCI image reference.
+    string image = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 512}];
+    // Completed GitHub or Hosted Git source build in the organization.
+    ContainerBuildImage build = 2;
+    // Dependency manifest or Dockerfile layered onto a built-in base.
+    TemplateDependencyManifest dependencies = 3;
+    // Multi-container Docker Compose blueprint.
+    string compose_yaml = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 524288}];
+  }
+}
+
+// ComputeTemplate is a reusable, cacheable runtime blueprint available to any
+// tarka.run workload (functions, batch jobs, sandboxes, and always-on apps).
+message ComputeTemplate {
+  string id = 1;
+  // Empty for platform built-in templates.
+  string org_id = 2;
+  string alias = 3;
+  string display_name = 4;
+  string description = 5;
+  bool is_builtin = 6;
+  TemplateStatus status = 7;
+  uint64 revision = 8;
+  string image_digest = 9;
+  // container, python, node, or compose.
+  string runtime_family = 10;
+  TemplateCacheTier cache_tier = 11;
+  // Desired warm standby pods when cache_tier is WARM_POOL (0..4).
+  int32 warm_pool_target = 12;
+  WorkloadRuntime default_runtime = 13;
+  WorkloadAccess default_access = 14;
+  string build_error_code = 15;
+  int32 cached_node_count = 16;
+  int32 warm_ready_count = 17;
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
+}
+
+message ListComputeTemplatesRequest {
+  string org_id = 1;
+}
+
+message ListComputeTemplatesResponse {
+  repeated ComputeTemplate templates = 1;
+}
+
+message CreateComputeTemplateRequest {
+  string org_id = 1;
+  string alias = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    min_length: 2
+    max_length: 63
+    pattern: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+  }];
+  string display_name = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 120}];
+  string description = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 500}];
+  TemplateSource source = 5;
+  TemplateCacheTier cache_tier = 6;
+  optional int32 warm_pool_target = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 4
+  }];
+  WorkloadRuntime default_runtime = 8;
+  WorkloadAccess default_access = 9;
+  string idempotency_key = 10 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 128}];
+}
+
+message GetComputeTemplateRequest {
+  string org_id = 1;
+  string template_id = 2;
+}
+
+message UpdateComputeTemplateRequest {
+  string org_id = 1;
+  string template_id = 2;
+  uint64 expected_revision = 3;
+  optional string display_name = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 120}];
+  optional string description = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {max_length: 500}];
+  TemplateSource source = 6;
+  TemplateCacheTier cache_tier = 7;
+  optional int32 warm_pool_target = 8 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    minimum: 0
+    maximum: 4
+  }];
+  WorkloadRuntime default_runtime = 9;
+  WorkloadAccess default_access = 10;
+}
+
+message DeleteComputeTemplateRequest {
+  string org_id = 1;
+  string template_id = 2;
+}
