@@ -15997,7 +15997,16 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1Capability"
-          }
+          },
+          "description": "Unsaved operations for MCP targets. HTTP targets return a document for review instead."
+        },
+        "document": {
+          "type": "object",
+          "description": "For a public HTTP target, the first usable OpenAPI 3 document found on\nits origin. Discovery sends no credentials and never imports operations.\nOmitted if no specification was found. Swagger 2 documents are converted."
+        },
+        "specification_path": {
+          "type": "string",
+          "description": "Same-origin path of the discovered document, without query or fragment."
         }
       }
     },
