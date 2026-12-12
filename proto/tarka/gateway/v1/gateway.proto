@@ -338,7 +338,14 @@ message DiscoverTargetRequest {
   string target_id = 3;
 }
 message DiscoverTargetResponse {
+  // Unsaved operations for MCP targets. HTTP targets return a document for review instead.
   repeated Capability capabilities = 1;
+  // For a public HTTP target, the first usable OpenAPI 3 document found on
+  // its origin. Discovery sends no credentials and never imports operations.
+  // Omitted if no specification was found. Swagger 2 documents are converted.
+  google.protobuf.Struct document = 2;
+  // Same-origin path of the discovered document, without query or fragment.
+  string specification_path = 3;
 }
 message ImportOpenAPIRequest {
   string org_id = 1;
