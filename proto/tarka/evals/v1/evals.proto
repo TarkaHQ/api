@@ -15,6 +15,14 @@ option go_package = "github.com/TarkaHQ/api/gen/go/tarka/evals/v1;evalsv1";
 // Only account sessions can list history, rescore or read raw evidence.
 // Results are measurements of one frozen suite, never deployment approval.
 service EvalsService {
+  // Account managers only. Validate a bounded JSONL dataset and save it in
+  // the selected project bucket under a server-chosen, content-addressed key.
+  rpc PutDataset(PutDatasetRequest) returns (DatasetReference) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/projects/{project_id}/evals:putDataset"
+      body: "*"
+    };
+  }
   // Validate the dataset, resolve both targets and quote one tarka.run job.
   // Planning alone does not enqueue work or spend inference credit.
   rpc QuotePlan(QuotePlanRequest) returns (ExperimentQuote) {
@@ -54,6 +62,14 @@ service EvalsService {
   rpc GetTrialEvidence(GetTrialEvidenceRequest) returns (TrialEvidence) {
     option (google.api.http) = {get: "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}/trials/{trial_id}/evidence"};
   }
+}
+
+message PutDatasetRequest {
+  string org_id = 1;
+  string project_id = 2;
+  string bucket_id = 3 [(google.api.field_behavior) = REQUIRED];
+  // One case per line, at most 512 KiB before base64 encoding.
+  bytes jsonl = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 // A project bucket object containing one versioned case per JSON line.

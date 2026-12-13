@@ -9717,6 +9717,51 @@
         ]
       }
     },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals:putDataset": {
+      "post": {
+        "summary": "Account managers only. Validate a bounded JSONL dataset and save it in\nthe selected project bucket under a server-chosen, content-addressed key.",
+        "operationId": "EvalsService_PutDataset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DatasetReference"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EvalsServicePutDatasetBody"
+            }
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
     "/control/v1/orgs/{org_id}/projects/{project_id}/evals:quotePlan": {
       "post": {
         "summary": "Validate the dataset, resolve both targets and quote one tarka.run job.\nPlanning alone does not enqueue work or spend inference credit.",
@@ -11983,6 +12028,23 @@
     },
     "EvalsServiceCancelExperimentBody": {
       "type": "object"
+    },
+    "EvalsServicePutDatasetBody": {
+      "type": "object",
+      "properties": {
+        "bucket_id": {
+          "type": "string"
+        },
+        "jsonl": {
+          "type": "string",
+          "format": "byte",
+          "description": "One case per line, at most 512 KiB before base64 encoding."
+        }
+      },
+      "required": [
+        "bucket_id",
+        "jsonl"
+      ]
     },
     "EvalsServiceQuotePlanBody": {
       "type": "object",
