@@ -1,0 +1,260 @@
+// Copyright 2026 Tarka
+// SPDX-License-Identifier: Apache-2.0
+syntax = "proto3";
+package tarka.evals.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "tarka/provisioning/v1/billing_quote.proto";
+
+option go_package = "github.com/TarkaHQ/api/gen/go/tarka/evals/v1;evalsv1";
+
+// Managed experiments. Project managers can use an evals-scoped customer
+// key to quote, submit, inspect metadata and cancel their own key's runs.
+// Only account sessions can list history, rescore or read raw evidence.
+// Results are measurements of one frozen suite, never deployment approval.
+service EvalsService {
+  // Validate the dataset, resolve both targets and quote one tarka.run job.
+  // Planning alone does not enqueue work or spend inference credit.
+  rpc QuotePlan(QuotePlanRequest) returns (ExperimentQuote) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/projects/{project_id}/evals:quotePlan"
+      body: "*"
+    };
+  }
+  rpc SubmitExperiment(SubmitExperimentRequest) returns (Experiment) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/projects/{project_id}/evals"
+      body: "*"
+    };
+  }
+  rpc ListExperiments(ListExperimentsRequest) returns (ListExperimentsResponse) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/projects/{project_id}/evals"};
+  }
+  rpc GetExperiment(ExperimentRequest) returns (Experiment) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}"};
+  }
+  rpc CancelExperiment(ExperimentRequest) returns (Experiment) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}:cancel"
+      body: "*"
+    };
+  }
+  // Regrade retained, verified evidence. Never invokes the target.
+  rpc RescoreExperiment(RescoreExperimentRequest) returns (Experiment) {
+    option (google.api.http) = {
+      post: "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}:rescore"
+      body: "*"
+    };
+  }
+  rpc CompareExperiment(CompareExperimentRequest) returns (Comparison) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}/comparison"};
+  }
+  rpc GetTrialEvidence(GetTrialEvidenceRequest) returns (TrialEvidence) {
+    option (google.api.http) = {get: "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}/trials/{trial_id}/evidence"};
+  }
+}
+
+// A project bucket object containing one versioned case per JSON line.
+// A reader must verify the complete file against sha256 before admission.
+message DatasetReference {
+  string sha256 = 1 [(google.api.field_behavior) = REQUIRED];
+  oneof source {
+    ProjectObject object = 2;
+  }
+}
+
+message ProjectObject {
+  string bucket_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string key = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The plan pins the target and dataset separately. A case cannot override
+// the target, grader, project, credentials or spending limits.
+message ExperimentPlan {
+  DatasetReference dataset = 1 [(google.api.field_behavior) = REQUIRED];
+  string evidence_bucket_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 repetitions = 3 [(google.api.field_behavior) = REQUIRED];
+  int64 inference_budget_microcents = 4 [(google.api.field_behavior) = REQUIRED];
+  oneof target {
+    ModelComparison model_comparison = 5;
+  }
+}
+
+message ModelComparison {
+  string baseline = 1 [(google.api.field_behavior) = REQUIRED];
+  string candidate = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message QuotePlanRequest {
+  string org_id = 1;
+  string project_id = 2;
+  ExperimentPlan plan = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ExperimentQuote {
+  tarka.provisioning.v1.ComputeQuote compute_quote = 1;
+  // Binds project, dataset bytes, targets, route versions, execution limits,
+  // worker image, grader and destination. The server computes the trial count.
+  string plan_sha256 = 2;
+  string suite_sha256 = 3;
+  string candidate_sha256 = 4;
+  string worker_image = 5;
+  int32 planned = 6;
+}
+
+message SubmitExperimentRequest {
+  string org_id = 1;
+  string project_id = 2;
+  // Reuse with a different request under the same principal is a conflict.
+  string idempotency_key = 3 [(google.api.field_behavior) = REQUIRED];
+  ExperimentPlan plan = 4 [(google.api.field_behavior) = REQUIRED];
+  string accepted_quote_id = 5 [(google.api.field_behavior) = REQUIRED];
+  // Reject changed inputs before consuming the quote. Retries of an admitted
+  // submission return its existing experiment even if the dataset has moved.
+  string plan_sha256 = 6 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListExperimentsRequest {
+  string org_id = 1;
+  string project_id = 2;
+  // Optional target filter, applied before limiting the result.
+  string target_kind = 3;
+}
+
+message ListExperimentsResponse {
+  // Most recent 50, newest first.
+  repeated Experiment experiments = 1;
+}
+
+message ExperimentRequest {
+  string org_id = 1;
+  string project_id = 2;
+  string experiment_id = 3;
+}
+
+message RescoreExperimentRequest {
+  string org_id = 1;
+  string project_id = 2;
+  string experiment_id = 3;
+  // A supported, versioned grader for the experiment's case kind.
+  string grader = 4;
+}
+
+message CompareExperimentRequest {
+  string org_id = 1;
+  string project_id = 2;
+  string experiment_id = 3;
+  string grader = 4;
+}
+
+message GetTrialEvidenceRequest {
+  string org_id = 1;
+  string project_id = 2;
+  string experiment_id = 3;
+  string trial_id = 4;
+}
+
+message Experiment {
+  string id = 1;
+  string org_id = 2;
+  string project_id = 3;
+  string plan_sha256 = 4;
+  // queued, running, completed, cancelled, failed or budget_exhausted.
+  string status = 5;
+  // Display labels in baseline and candidate order.
+  repeated string models = 6;
+  int32 planned = 7;
+  int32 finished = 8;
+  int64 inference_budget_microcents = 9;
+  int64 cost_microcents = 10;
+  repeated string graders = 11;
+  google.protobuf.Timestamp created_at = 12;
+  // One or more dispatched requests lack a usage receipt.
+  bool cost_pending = 13;
+  // One tarka.run batch owns the trial attempts. Compute settlement can
+  // finish after grading. Never combine currencies without conversion.
+  string compute_run_id = 14;
+  string compute_state = 15;
+  string compute_currency = 16;
+  int64 compute_cost_microcents = 17;
+  bool compute_cost_pending = 18;
+  string compute_quote_id = 19;
+  // Immutable image reference of the trusted managed worker.
+  string worker_image = 20;
+  // Ordered cases, target instructions, repetitions and required checks.
+  // Independent of the model pair, billing details and credentials.
+  string suite_sha256 = 21;
+  // Identity of the frozen candidate and routing configuration.
+  string candidate_sha256 = 22;
+  string dataset_sha256 = 23;
+  string target_kind = 24;
+  // Counts only graded trials. Finished includes all terminal states.
+  int32 assessed = 25;
+}
+
+message TrialResult {
+  string id = 1;
+  string case_id = 2;
+  string model = 3;
+  int32 repetition = 4;
+  string status = 5;
+  // pass, fail or missing.
+  string verdict = 6;
+  string reason_code = 7;
+  string run_id = 8;
+  string request_id = 9;
+  int64 prompt_tokens = 10;
+  int64 completion_tokens = 11;
+  int64 latency_ms = 12;
+  int64 cost_microcents = 13;
+  bool metered = 14;
+  string evidence_sha256 = 15;
+}
+
+message ModelSummary {
+  string model = 1;
+  int32 passed = 2;
+  int32 failed = 3;
+  int32 missing = 4;
+  int32 flaky_cases = 5;
+  int64 cost_microcents = 6;
+  // pass, block, flaky or inconclusive.
+  string verdict = 7;
+}
+
+message Comparison {
+  Experiment experiment = 1;
+  string grader = 2;
+  repeated ModelSummary summaries = 3;
+  repeated TrialResult trials = 4;
+  ReleaseCheck check = 5;
+}
+
+// A result for this exact suite and candidate. It does not approve deployment
+// or establish parity with the baseline outside the measured cases.
+message ReleaseCheck {
+  string policy = 1;
+  // pass, block, flaky, pending, inconclusive or exploratory.
+  // Only pass clears this check. Alternative graders are exploratory.
+  string verdict = 2;
+  string reason = 3;
+  // Paired counts compare pass totals within a case, never across retries.
+  int32 paired_cases = 4;
+  int32 improved_cases = 5;
+  int32 regressed_cases = 6;
+}
+
+message TrialEvidence {
+  string sha256 = 1;
+  oneof evidence {
+    ModelEvidence model = 2;
+  }
+}
+
+message ModelEvidence {
+  // Original stored bytes, so clients can verify sha256 before decoding.
+  bytes json = 1;
+  string case_kind = 2;
+}

@@ -12,6 +12,7 @@ plugins:
       - tarka.access.v1.AccessService
       - tarka.channels.v1.ChannelsService
       - tarka.databases.v1.DatabaseService
+      - tarka.evals.v1.EvalsService
     opt:
       - allow_merge=true
       - merge_file_name=tarka-control-v1
