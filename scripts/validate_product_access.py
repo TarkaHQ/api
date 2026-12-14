@@ -14,8 +14,8 @@ CONTRACT = ROOT / "contracts" / "product-access.json"
 
 def main() -> int:
     policy = load_json_object(CONTRACT)
-    if policy.get("version") != 1:
-        raise SystemExit("product-access contract version must be 1")
+    if policy.get("version") != 2:
+        raise SystemExit("product-access contract version must be 2")
 
     products = policy.get("products")
     if not isinstance(products, list) or not products:
@@ -41,8 +41,8 @@ def main() -> int:
     if model_products != {"himalaya", "inference", "utilities"}:
         raise SystemExit("the model authorization boundary must contain exactly himalaya, inference, and utilities")
     api_key_products = {product["id"] for product in products if product["api_key_scope"]}
-    if api_key_products != model_products | {"compute", "sandboxes", "databases", "gateway"}:
-        raise SystemExit("API-key scopes must be the three model products plus compute, sandboxes, databases, and gateway")
+    if api_key_products != model_products | {"compute", "evals", "sandboxes", "databases", "gateway"}:
+        raise SystemExit("API-key scopes must be the three model products plus compute, evals, sandboxes, databases, and gateway")
 
     presets = policy.get("presets")
     if not isinstance(presets, list):
