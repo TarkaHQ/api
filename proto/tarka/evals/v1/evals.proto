@@ -101,6 +101,8 @@ message ExperimentPlan {
 message ModelComparison {
   string baseline = 1 [(google.api.field_behavior) = REQUIRED];
   string candidate = 2 [(google.api.field_behavior) = REQUIRED];
+  // Shared system instruction. Expected values are visible only to the grader.
+  string instruction = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
 message QuotePlanRequest {
@@ -115,9 +117,14 @@ message ExperimentQuote {
   // worker image, grader and destination. The server computes the trial count.
   string plan_sha256 = 2;
   string suite_sha256 = 3;
-  string candidate_sha256 = 4;
+  // Ordered public aliases. CI pins these, the dataset and the suite.
+  repeated string targets = 4;
   string worker_image = 5;
   int32 planned = 6;
+  string dataset_sha256 = 7;
+  // Frozen at quote time, in target order. Re-quote after a route or key change.
+  repeated string route_revisions = 8;
+  int64 key_version = 9;
 }
 
 message SubmitExperimentRequest {
@@ -135,7 +142,7 @@ message SubmitExperimentRequest {
 message ListExperimentsRequest {
   string org_id = 1;
   string project_id = 2;
-  // Optional target filter, applied before limiting the result.
+  // Optional filter before limiting results. Supported value: model_comparison.
   string target_kind = 3;
 }
 
@@ -180,7 +187,7 @@ message Experiment {
   // queued, running, completed, cancelled, failed or budget_exhausted.
   string status = 5;
   // Display labels in baseline and candidate order.
-  repeated string models = 6;
+  repeated string targets = 6;
   int32 planned = 7;
   int32 finished = 8;
   int64 inference_budget_microcents = 9;
@@ -202,18 +209,22 @@ message Experiment {
   // Ordered cases, target instructions, repetitions and required checks.
   // Independent of the model pair, billing details and credentials.
   string suite_sha256 = 21;
-  // Identity of the frozen candidate and routing configuration.
-  string candidate_sha256 = 22;
+  DatasetReference dataset = 22;
   string dataset_sha256 = 23;
+  // Currently model_comparison.
   string target_kind = 24;
   // Counts only graded trials. Finished includes all terminal states.
   int32 assessed = 25;
+  int32 repetitions = 26;
+  string evidence_bucket_id = 27;
+  repeated string route_revisions = 28;
+  int64 key_version = 29;
 }
 
 message TrialResult {
   string id = 1;
   string case_id = 2;
-  string model = 3;
+  string target = 3;
   int32 repetition = 4;
   string status = 5;
   // pass, fail or missing.
@@ -227,10 +238,22 @@ message TrialResult {
   int64 cost_microcents = 13;
   bool metered = 14;
   string evidence_sha256 = 15;
+  // Every admitted request, including transient failures. Trial cost and
+  // usage include all these receipts. Only the final output is graded.
+  repeated AttemptReceipt attempts = 16;
+  string case_sha256 = 17;
 }
 
-message ModelSummary {
-  string model = 1;
+message AttemptReceipt {
+  string request_id = 1;
+  string run_id = 2;
+  int64 cost_microcents = 3;
+  bool metered = 4;
+  int32 upstream_status = 5;
+}
+
+message TargetSummary {
+  string target = 1;
   int32 passed = 2;
   int32 failed = 3;
   int32 missing = 4;
@@ -243,7 +266,7 @@ message ModelSummary {
 message Comparison {
   Experiment experiment = 1;
   string grader = 2;
-  repeated ModelSummary summaries = 3;
+  repeated TargetSummary summaries = 3;
   repeated TrialResult trials = 4;
   ReleaseCheck check = 5;
 }

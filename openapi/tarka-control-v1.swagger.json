@@ -9425,7 +9425,7 @@
           },
           {
             "name": "target_kind",
-            "description": "Optional target filter, applied before limiting the result.",
+            "description": "Optional filter before limiting results. Supported value: model_comparison.",
             "in": "query",
             "required": false,
             "type": "string"
@@ -14469,6 +14469,28 @@
         }
       }
     },
+    "v1AttemptReceipt": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "metered": {
+          "type": "boolean"
+        },
+        "upstream_status": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
     "v1BatchAction": {
       "type": "string",
       "enum": [
@@ -14938,7 +14960,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/v1ModelSummary"
+            "$ref": "#/definitions/v1TargetSummary"
           }
         },
         "trials": {
@@ -16645,7 +16667,7 @@
           "type": "string",
           "description": "queued, running, completed, cancelled, failed or budget_exhausted."
         },
-        "models": {
+        "targets": {
           "type": "array",
           "items": {
             "type": "string"
@@ -16710,20 +16732,37 @@
           "type": "string",
           "description": "Ordered cases, target instructions, repetitions and required checks.\nIndependent of the model pair, billing details and credentials."
         },
-        "candidate_sha256": {
-          "type": "string",
-          "description": "Identity of the frozen candidate and routing configuration."
+        "dataset": {
+          "$ref": "#/definitions/v1DatasetReference"
         },
         "dataset_sha256": {
           "type": "string"
         },
         "target_kind": {
-          "type": "string"
+          "type": "string",
+          "description": "Currently model_comparison."
         },
         "assessed": {
           "type": "integer",
           "format": "int32",
           "description": "Counts only graded trials. Finished includes all terminal states."
+        },
+        "repetitions": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "evidence_bucket_id": {
+          "type": "string"
+        },
+        "route_revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "key_version": {
+          "type": "string",
+          "format": "int64"
         }
       }
     },
@@ -16769,8 +16808,12 @@
         "suite_sha256": {
           "type": "string"
         },
-        "candidate_sha256": {
-          "type": "string"
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered public aliases. CI pins these, the dataset and the suite."
         },
         "worker_image": {
           "type": "string"
@@ -16778,6 +16821,20 @@
         "planned": {
           "type": "integer",
           "format": "int32"
+        },
+        "dataset_sha256": {
+          "type": "string"
+        },
+        "route_revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Frozen at quote time, in target order. Re-quote after a route or key change."
+        },
+        "key_version": {
+          "type": "string",
+          "format": "int64"
         }
       }
     },
@@ -18626,11 +18683,16 @@
         },
         "candidate": {
           "type": "string"
+        },
+        "instruction": {
+          "type": "string",
+          "description": "Shared system instruction. Expected values are visible only to the grader."
         }
       },
       "required": [
         "baseline",
-        "candidate"
+        "candidate",
+        "instruction"
       ]
     },
     "v1ModelEvidence": {
@@ -18643,38 +18705,6 @@
         },
         "case_kind": {
           "type": "string"
-        }
-      }
-    },
-    "v1ModelSummary": {
-      "type": "object",
-      "properties": {
-        "model": {
-          "type": "string"
-        },
-        "passed": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "failed": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "missing": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "flaky_cases": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "cost_microcents": {
-          "type": "string",
-          "format": "int64"
-        },
-        "verdict": {
-          "type": "string",
-          "description": "pass, block, flaky or inconclusive."
         }
       }
     },
@@ -20061,6 +20091,38 @@
         }
       }
     },
+    "v1TargetSummary": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "failed": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "missing": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "flaky_cases": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "verdict": {
+          "type": "string",
+          "description": "pass, block, flaky or inconclusive."
+        }
+      }
+    },
     "v1TemplateCacheTier": {
       "type": "string",
       "enum": [
@@ -20152,7 +20214,7 @@
         "case_id": {
           "type": "string"
         },
-        "model": {
+        "target": {
           "type": "string"
         },
         "repetition": {
@@ -20195,6 +20257,17 @@
           "type": "boolean"
         },
         "evidence_sha256": {
+          "type": "string"
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AttemptReceipt"
+          },
+          "description": "Every admitted request, including transient failures. Trial cost and\nusage include all these receipts. Only the final output is graded."
+        },
+        "case_sha256": {
           "type": "string"
         }
       }
