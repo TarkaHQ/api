@@ -1,0 +1,137 @@
+x-tarka:
+  id: auto-ontology
+  title: NVIDIA Auto Ontology
+  description: Ask questions about your databases in plain language and share read-only tools with agents through MCP Gateway.
+  version: "1.4.0-tarka.1"
+  tier: core
+  routes:
+    - service: frontend
+      port: 3000
+      path: /
+  variables:
+    - name: AUTO_ONTOLOGY_ADMIN_EMAIL
+      label: Administrator email
+      description: First sign-in only. Manage accounts in Auto Ontology after setup.
+      required: true
+    - name: AUTO_ONTOLOGY_ADMIN_PASSWORD
+      label: Initial administrator password
+      description: Use a unique password with 16–64 characters.
+      secret: true
+      required: true
+    - name: TARKA_SAMPLE_DATA
+      label: Include sample sales data
+      description: Initial setup uses billable model and utility calls once. Skip to connect only your own data.
+      default: "false"
+  runtime_profile:
+    managed_model: true
+    default_model_alias: deepseek-v4.1-flash-eu
+    context_token_limit: 81920
+    compaction_threshold_tokens: 65536
+    utility_modalities: [embedding, rerank]
+    platform_services: [auto-ontology, ingestion-service]
+  volume_sizes:
+    ontology-data: 10Gi
+
+services:
+  postgres:
+    image: pgvector/pgvector@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    user: "999:999"
+    environment:
+      POSTGRES_DB: auto_ontology
+      POSTGRES_USER: postgres
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ontology-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, auto_ontology]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        reservations: {cpus: "0.15", memory: 512M}
+        limits: {cpus: "0.3", memory: 1536M}
+
+  auto-ontology:
+    image: nvcr.io/nvidia/auto-ontology@sha256:b0e6fb80a03f82cb01f38c8222d6f09b6785ee547d5c513f0188bb74ea44080c
+    user: "1000:1000"
+    depends_on: [postgres]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: auto_ontology
+      POSTGRES_USER: ontology
+      INGESTION_SERVICE_URL: http://ingestion-service:3002
+      TARKA_SAMPLE_DATA: ${TARKA_SAMPLE_DATA}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3001/api/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        reservations: {cpus: "0.3", memory: 1G}
+        limits: {cpus: "0.65", memory: 2560M}
+
+  ingestion-service:
+    image: nvcr.io/nvidia/auto-ontology@sha256:b0e6fb80a03f82cb01f38c8222d6f09b6785ee547d5c513f0188bb74ea44080c
+    user: "1000:1000"
+    command: [ingestion_service]
+    depends_on: [auto-ontology]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: auto_ontology
+      POSTGRES_USER: ontology
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3002/health/live', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        reservations: {cpus: "0.3", memory: 768M}
+        limits: {cpus: "0.65", memory: 2560M}
+
+  frontend:
+    image: nvcr.io/nvidia/auto-ontology-frontend@sha256:87f3213516b3d77928136523ee92afe1044567ffae0e8573efc894e6f7e494dc
+    user: "1001:1001"
+    depends_on: [auto-ontology]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: auto_ontology
+      POSTGRES_USER: ontology
+      PYTHON_API_URL: http://auto-ontology:3001
+      AUTO_ONTOLOGY_ADMIN_EMAIL: ${AUTO_ONTOLOGY_ADMIN_EMAIL}
+      AUTO_ONTOLOGY_ADMIN_PASSWORD: ${AUTO_ONTOLOGY_ADMIN_PASSWORD}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/acronyms?name=ready',{redirect:'manual'}).then(r => process.exit(r.status === 401 ? 0 : 1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        reservations: {cpus: "0.15", memory: 512M}
+        limits: {cpus: "0.25", memory: 1G}
+
+  mcp:
+    image: nvcr.io/nvidia/auto-ontology-mcp@sha256:d665a9cb048583b99983584d1aa4c7a2260b09d72669bb254c47ef2123c6ccaa
+    user: "1000:1000"
+    depends_on: [frontend]
+    expose: ["3003"]
+    environment:
+      AUTO_ONTOLOGY_API_URL: http://frontend:3000
+      AUTO_ONTOLOGY_MCP_PUBLIC_URL: http://mcp:3003
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1',3003),3).close()"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        reservations: {cpus: "0.1", memory: 256M}
+        limits: {cpus: "0.15", memory: 512M}
+
+volumes:
+  ontology-data:

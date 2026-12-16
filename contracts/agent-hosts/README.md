@@ -10,6 +10,7 @@ sizes, and template-driven onboarding metadata.
 | OpenClaw | Core | 2 | [Coolify OpenClaw](https://github.com/coollabsio/coolify/blob/main/templates/compose/openclaw.yaml) |
 | Hermes Agent | Core | 2 | [Coolify Hermes Agent with Web UI](https://github.com/coollabsio/coolify/blob/main/templates/compose/hermes-agent-with-webui.yaml) |
 | n8n | Core | 1 | [Official n8n Docker image](https://github.com/n8n-io/n8n/tree/n8n%402.41.3/docker/images/n8n) |
+| NVIDIA Auto Ontology | Core | 5 | [NVIDIA Auto Ontology 1.4.0](https://github.com/NVIDIA/auto-ontology/releases/tag/v1.4.0) |
 | Onyx | Pro | 9 | [biralo-studio/onyx-docker-compose](https://github.com/biralo-studio/onyx-docker-compose/blob/main/docker-compose.yml) |
 
 Tarka adapts the upstream files for the managed Kubernetes runtime: images are
@@ -17,6 +18,16 @@ pinned by immutable multi-platform digest, resource reservations and limits are
 explicit, persistent volumes have quotas, public routes are declared, and
 secrets are supplied through Agent Host variables. These are therefore not
 drop-in replacements for the upstream projects' local-development files.
+
+Use `template_id: auto-ontology` with `AUTO_ONTOLOGY_ADMIN_EMAIL` and the
+secret `AUTO_ONTOLOGY_ADMIN_PASSWORD` (16–64 characters). The managed runtime
+initializes the database and first administrator, supplies per-App secrets,
+and configures chat, embeddings and reranking through the local gateway.
+Set `TARKA_SAMPLE_DATA` to the string `"true"` to authorize one-time, metered
+setup of a small sales example. API requests default to `"false"`. Subsequent
+questions and user-initiated indexing also incur model usage charges.
+Only the web UI is public. Connect a project MCP Gateway to the App's
+private `mcp` service on port 3003 at `/mcp` with a dedicated Viewer API token.
 
 The Onyx template requires an initial administrator email, a unique
 administrator password, and an authentication signing secret. Its backend

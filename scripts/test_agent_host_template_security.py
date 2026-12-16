@@ -43,6 +43,23 @@ volumes:
 
 
 class AgentHostTemplateSecurityTests(unittest.TestCase):
+    def test_auto_ontology_only_publishes_the_authenticated_frontend(self) -> None:
+        source = VALIDATOR.CONTRACTS / "auto-ontology.compose.yaml"
+        document = source.read_text()
+        metadata, services = document.split("\nservices:", 1)
+        VALIDATOR.validate_public_route("auto-ontology", metadata, source)
+        for service in ("mcp", "postgres", "auto-ontology", "ingestion-service"):
+            with self.subTest(service=service), self.assertRaises(ValueError):
+                VALIDATOR.validate_public_route(
+                    "auto-ontology", metadata.replace("service: frontend", f"service: {service}"), source
+                )
+        self.assertIn('default: "false"', metadata.split("name: TARKA_SAMPLE_DATA")[1])
+        self.assertIn("secret: true", metadata.split("name: AUTO_ONTOLOGY_ADMIN_PASSWORD")[1].split("- name:")[0])
+        self.assertEqual(services.count("expose:"), 1)
+        self.assertIn('expose: ["3003"]', services.split("\n  mcp:")[1])
+        self.assertEqual(services.count("${AUTO_ONTOLOGY_ADMIN_PASSWORD}"), 1)
+        self.assertNotIn("NVIDIA_API_KEY", services)
+
     def test_n8n_bootstrap_boundary(self) -> None:
         source = VALIDATOR.CONTRACTS / "n8n.compose.yaml"
         document = source.read_text()

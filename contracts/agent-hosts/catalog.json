@@ -2,6 +2,14 @@
   "schema_version": 2,
   "templates": [
     {
+      "id": "auto-ontology",
+      "version": "1.4.0-tarka.1",
+      "tier": "core",
+      "service_count": 5,
+      "file": "auto-ontology.compose.yaml",
+      "sha256": "a4a757a318d58825c4f62055a20f74c59b02d0b4dd28e19b11006c483ef546a7"
+    },
+    {
       "id": "hermes",
       "version": "0.21.2-tarka.2",
       "tier": "core",
