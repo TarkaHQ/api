@@ -73,6 +73,7 @@ SENSITIVE_ENVIRONMENT_NAME = re.compile(
 INTERPOLATION_PATTERN = re.compile(r"\$\{([A-Z][A-Z0-9_]*)[^}]*}")
 NAMED_VOLUME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 EXPECTED_PUBLIC_ROUTES = {
+    "auto-ontology": (("frontend", 3000, "/"),),
     "n8n": (("n8n", 5678, "/"),),
     "openclaw": (("openclaw", 8080, "/"),),
     "hermes": (("hermes-webui", 8787, "/"),),
