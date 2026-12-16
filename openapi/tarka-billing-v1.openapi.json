@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tarka organization billing verification",
-    "version": "1.0.0",
-    "description": "Additive HTTP billing contract for organization card verification. Verification does not make a purchase, grant an entitlement or mark an organization as paid. Product requests can return card_verification_required even for free products. Existing balance, ledger and plan fields remain available on the billing response."
+    "version": "1.1.0",
+    "description": "Organization billing, verification and eSewa prepaid credit. Card setup alone makes no purchase and grants no entitlement. A confirmed live wallet top-up can satisfy an eligible signup check. A card-only requirement still requires a verified card. Product requests can return card_verification_required even for free products. Existing balance, ledger and plan fields remain available."
   },
   "servers": [
     {
@@ -182,6 +182,243 @@
           }
         }
       }
+    },
+    "/control/v1/orgs/{org_id}/billing/esewa": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "startESewaCheckout",
+        "summary": "Start a prepaid eSewa top-up (owners/admins only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ESewaCheckout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed form or the state of a previously submitted order. Reusing an idempotency key with different details returns a conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ESewaForm"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ESewaExistingOrder"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "401": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "403": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "404": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "409": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "500": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "503": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/esewa/confirm": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "confirmESewaCheckout",
+        "summary": "Check a payment with eSewa (owners/admins only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ESewaConfirmation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Latest verified state. A recent check may be reused. Duplicate checks never apply a second credit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ESewaStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "401": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "403": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "404": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "500": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "503": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/esewa/profile": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "saveESewaProfile",
+        "summary": "Save the shared NPR wallet billing profile (owners/admins only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NprBillingProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile for future orders. Existing receipts retain the original billing identity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NprBillingProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "401": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "403": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "404": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "500": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "503": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/esewa/receipts": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listESewaReceipts",
+        "summary": "List eSewa receipts (owners/admins only)",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 10000000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 25 live receipts, newest first. Refunds include the reversal timestamp.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ESewaReceipts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "401": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "403": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "500": {
+            "$ref": "#/components/responses/BillingError"
+          },
+          "503": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -221,6 +458,13 @@
           "has_verified_card": {
             "type": "boolean",
             "description": "The organization has an attached, successfully verified, unexpired live-mode card."
+          },
+          "esewa_verification_eligible": {
+            "type": "boolean",
+            "description": "A verified live payment would meet the current signup verification requirement. Use esewa.can_start to check availability."
+          },
+          "esewa": {
+            "$ref": "#/components/schemas/ESewaAccount"
           }
         },
         "additionalProperties": true
@@ -300,6 +544,388 @@
           "error": {
             "type": "string",
             "description": "Stable error code. Product access can return card_verification_required (403); a failed gate lookup returns card_verification_unavailable (503)."
+          }
+        }
+      },
+      "NprBillingProfile": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "pan": {
+            "type": "string",
+            "pattern": "^([0-9]{9})?$",
+            "description": "Optional Nepali permanent account number. Use an empty string to clear it."
+          }
+        },
+        "additionalProperties": false
+      },
+      "NprReceipt": {
+        "type": "object",
+        "required": [
+          "id",
+          "paid_at",
+          "organization",
+          "profile",
+          "transaction_id",
+          "credit_minor",
+          "vat_minor",
+          "total_minor",
+          "balance_currency",
+          "ledger_credit_microcents"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refunded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization": {
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/NprBillingProfile"
+          },
+          "transaction_id": {
+            "type": "string"
+          },
+          "credit_minor": {
+            "type": "integer",
+            "minimum": 100000,
+            "maximum": 15000000,
+            "multipleOf": 100000,
+            "description": "Prepaid credit in NPR paisa before VAT."
+          },
+          "vat_minor": {
+            "type": "integer",
+            "minimum": 13000,
+            "maximum": 1950000,
+            "multipleOf": 13000
+          },
+          "total_minor": {
+            "type": "integer",
+            "minimum": 113000,
+            "maximum": 16950000,
+            "multipleOf": 113000,
+            "description": "Total in NPR paisa, including 13% VAT."
+          },
+          "balance_currency": {
+            "type": "string",
+            "enum": [
+              "npr",
+              "usd",
+              "eur"
+            ]
+          },
+          "ledger_credit_microcents": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          }
+        }
+      },
+      "ESewaAccount": {
+        "type": "object",
+        "required": [
+          "can_start",
+          "balance_currency",
+          "balance_microcents",
+          "profile",
+          "tax_bps"
+        ],
+        "properties": {
+          "can_start": {
+            "type": "boolean",
+            "description": "Checkout is enabled for this organization with an available quote."
+          },
+          "pending_transaction_uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "needs_review": {
+            "type": "boolean"
+          },
+          "balance_currency": {
+            "type": "string",
+            "enum": [
+              "npr",
+              "usd",
+              "eur"
+            ]
+          },
+          "balance_microcents": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/NprBillingProfile"
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NprReceipt"
+            },
+            "maxItems": 25
+          },
+          "pricing_version": {
+            "type": "string"
+          },
+          "credit_fx_numerator": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "credit_fx_denominator": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "npr_per_usd": {
+            "type": "string"
+          },
+          "markup_bps": {
+            "type": "integer"
+          },
+          "tax_mode": {
+            "type": "string",
+            "enum": [
+              "exclusive"
+            ]
+          },
+          "tax_bps": {
+            "type": "integer"
+          }
+        },
+        "description": "Owner/admin only. May remain visible after new payments are disabled to allow recovery and receipts. All checkout amounts are NPR paisa, regardless of balance currency. Use the current pricing_version and balance_currency for checkout."
+      },
+      "ESewaCheckout": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "amount_minor",
+          "credit_minor",
+          "total_minor",
+          "balance_currency",
+          "pricing_version"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{8,200}$",
+            "description": "Use one key per attempt. Retry the same request with the same key."
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 100000,
+            "maximum": 15000000,
+            "multipleOf": 100000,
+            "description": "Prepaid credit in NPR paisa before VAT."
+          },
+          "credit_minor": {
+            "type": "integer",
+            "minimum": 100000,
+            "maximum": 15000000,
+            "multipleOf": 100000,
+            "description": "Must equal amount_minor."
+          },
+          "total_minor": {
+            "type": "integer",
+            "minimum": 113000,
+            "maximum": 16950000,
+            "multipleOf": 113000,
+            "description": "Total in NPR paisa, including 13% VAT."
+          },
+          "balance_currency": {
+            "type": "string",
+            "enum": [
+              "npr",
+              "usd",
+              "eur"
+            ]
+          },
+          "pricing_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "billing_country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/NprBillingProfile"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ESewaForm": {
+        "type": "object",
+        "required": [
+          "action",
+          "fields"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "https://epay.esewa.com.np/api/epay/main/v2/form"
+          },
+          "fields": {
+            "type": "object",
+            "required": [
+              "amount",
+              "tax_amount",
+              "total_amount",
+              "product_service_charge",
+              "product_delivery_charge",
+              "product_code",
+              "signature",
+              "transaction_uuid",
+              "success_url",
+              "failure_url",
+              "signed_field_names"
+            ],
+            "properties": {
+              "amount": {
+                "type": "string"
+              },
+              "tax_amount": {
+                "type": "string"
+              },
+              "total_amount": {
+                "type": "string"
+              },
+              "product_service_charge": {
+                "type": "string"
+              },
+              "product_delivery_charge": {
+                "type": "string"
+              },
+              "product_code": {
+                "type": "string"
+              },
+              "signature": {
+                "type": "string"
+              },
+              "transaction_uuid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "success_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "failure_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "signed_field_names": {
+                "type": "string",
+                "const": "total_amount,transaction_uuid,product_code"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "description": "Submit fields unchanged as an HTML form POST to action. These signed amounts are decimal rupees. Keep the transaction UUID for recovery. A redirect alone never confirms payment."
+      },
+      "ESewaConfirmation": {
+        "type": "object",
+        "required": [
+          "transaction_uuid"
+        ],
+        "properties": {
+          "transaction_uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6144,
+            "description": "Original Base64 data parameter from the signed success redirect. Omit for a server-side status check without a browser return."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ESewaStatus": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "review",
+              "paid",
+              "cancelled",
+              "expired",
+              "refunded"
+            ],
+            "description": "Only paid indicates credit was booked. Check pending orders again later. Contact support for review."
+          }
+        }
+      },
+      "ESewaExistingOrder": {
+        "type": "object",
+        "required": [
+          "status",
+          "transaction_uuid"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "review",
+              "paid",
+              "cancelled",
+              "expired",
+              "refunded"
+            ],
+            "description": "Only paid indicates credit was booked. Check pending orders again later. Contact support for review."
+          },
+          "transaction_uuid": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ESewaReceipts": {
+        "type": "object",
+        "required": [
+          "receipts"
+        ],
+        "properties": {
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NprReceipt"
+            },
+            "maxItems": 25
+          }
+        }
+      }
+    },
+    "responses": {
+      "BillingError": {
+        "description": "Request refused or verification unavailable. Refresh billing on a quote conflict. Retry a payment check later if verification is unavailable.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       }
