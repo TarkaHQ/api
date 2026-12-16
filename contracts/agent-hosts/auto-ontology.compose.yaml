@@ -20,7 +20,7 @@ x-tarka:
       required: true
     - name: TARKA_SAMPLE_DATA
       label: Include sample sales data
-      description: Initial setup uses billable model and utility calls once. Skip to connect only your own data.
+      description: One-time sample setup uses chat calls billed separately from compute. Skip to connect only your own data.
       default: "false"
   runtime_profile:
     managed_model: true

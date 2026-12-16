@@ -7,7 +7,7 @@
       "tier": "core",
       "service_count": 5,
       "file": "auto-ontology.compose.yaml",
-      "sha256": "a4a757a318d58825c4f62055a20f74c59b02d0b4dd28e19b11006c483ef546a7"
+      "sha256": "d519123e09dc03a455044912e10c83ce15dc4b6020321b2964c66db7e39b75e4"
     },
     {
       "id": "hermes",

@@ -25,7 +25,9 @@ initializes the database and first administrator, supplies per-App secrets,
 and configures chat, embeddings and reranking through the local gateway.
 Set `TARKA_SAMPLE_DATA` to the string `"true"` to authorize one-time, metered
 setup of a small sales example. API requests default to `"false"`. Subsequent
-questions and user-initiated indexing also incur model usage charges.
+questions and user-initiated indexing can also incur model usage charges.
+Chat calls use the selected model's rates. The two Nemotron utilities are
+currently listed at zero in the Tarka catalog.
 Only the web UI is public. Connect a project MCP Gateway to the App's
 private `mcp` service on port 3003 at `/mcp` with a dedicated Viewer API token.
 
