@@ -569,6 +569,29 @@
         }
       }
     },
+    "/v1/audio/transcriptions/stream": {
+      "get": {
+        "operationId": "streamTranscription",
+        "summary": "Transcribe live Nepali speech over WebSocket",
+        "description": "Open a WebSocket with bearer authentication. Wait for the ready event, then send binary messages containing 1 to 16000 signed 16-bit little-endian mono PCM samples at 16 kHz. Send up to 120 seconds of audio. End the input with a text message containing {\"type\":\"finish\"}. Each partial or final event replaces the entire previous hypothesis. A final event ends the session. A terminal error event or a disconnect before final indicates failure.",
+        "tags": ["Audio"],
+        "parameters": [
+          {"name": "model", "in": "query", "required": true, "schema": {"type": "string", "enum": ["shrota-swara", "shrota-tiny-v9"]}},
+          {"name": "language", "in": "query", "schema": {"type": "string", "enum": ["ne"], "default": "ne"}}
+        ],
+        "responses": {
+          "101": {
+            "description": "Upgraded to WebSocket. Server messages are JSON text.",
+            "x-websocket-message": {"$ref": "#/components/schemas/TranscriptionStreamEvent"}
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "429": {"$ref": "#/components/responses/RateLimited"},
+          "500": {"$ref": "#/components/responses/InternalError"}
+        }
+      }
+    },
     "/v1/audio/transcriptions": {
       "post": {
         "operationId": "createTranscription",
@@ -2271,6 +2294,29 @@
           "regions": {"type": "array", "items": {"$ref": "#/components/schemas/DocumentRegion"}},
           "usage": {"$ref": "#/components/schemas/CompletionUsage"}
         }
+      },
+      "TranscriptionStreamEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["type", "sequence", "text", "language", "duration"],
+            "properties": {
+              "type": {"type": "string", "enum": ["ready", "partial", "final"]},
+              "sequence": {"type": "integer", "minimum": 0, "description": "Increases by one per event, starting at zero for ready."},
+              "text": {"type": "string"},
+              "language": {"type": "string", "const": "ne"},
+              "duration": {"type": "number", "minimum": 0, "maximum": 120, "description": "Cumulative audio in seconds."}
+            }
+          },
+          {
+            "type": "object",
+            "required": ["type", "error"],
+            "properties": {
+              "type": {"type": "string", "const": "error"},
+              "error": {"type": "string"}
+            }
+          }
+        ]
       },
       "TranscriptionRequest": {
         "type": "object",

@@ -80,6 +80,37 @@ REST version. Regenerate clients from this contract before switching to the v1
 gRPC service; the package rename changes fully qualified RPC and message names.
 See [`VERSIONING.md`](VERSIONING.md) for the coordinated migration.
 
+## Live Nepali transcription
+
+Use `POST /v1/audio/transcriptions` for a recorded file. For a live microphone,
+use `StreamTranscription` or open
+`wss://tarka.rest/v1/audio/transcriptions/stream?model=shrota-swara` with the
+same `Authorization` bearer header and a key with `utilities` access.
+Both transports accept `shrota-swara` and `shrota-tiny-v9`. The language
+defaults to `ne`. Keep the key in the header and out of the URL.
+
+| Step | Native gRPC | WebSocket |
+| --- | --- | --- |
+| Start | Send one `config` with the model | Select the model in the query |
+| Wait for admission | Read `TYPE_READY` | Read a JSON `ready` event |
+| Send mono 16 kHz audio | Write `audio` bytes | Write binary messages |
+| Read updates concurrently | Read `TYPE_PARTIAL` | Read JSON `partial` events |
+| Finish sending | Half-close the request stream | Send `{"type":"finish"}` as text |
+| Keep the result | Read `TYPE_FINAL` and check the RPC status | Read the JSON `final` event |
+
+Send raw signed 16-bit little-endian PCM. A 320 ms chunk is 10,240 bytes.
+Each message must contain 1 to 16,000 whole samples and a session accepts up
+to 120 seconds of audio. Each partial or final `text` replaces the previous
+transcript. `sequence` starts at zero and `duration` counts seconds of audio.
+An error or disconnect before the final result means the session failed.
+For example, a partial WebSocket event looks like this.
+
+```json
+{"type":"partial","sequence":1,"text":"नमस्ते","language":"ne","duration":0.96}
+```
+
+Recognition is [Powered by Shrota](https://github.com/NikitHamal/asr).
+
 ## Connect to the APIs
 
 The REST endpoint is `tarka.rest:443` and the native gRPC endpoint is

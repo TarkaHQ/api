@@ -178,6 +178,9 @@ service InferenceService {
       }
     };
   }
+  // Send a configuration first, wait for READY, then send raw audio and
+  // half-close the request stream. Each hypothesis replaces the previous one.
+  rpc StreamTranscription(stream StreamTranscriptionRequest) returns (stream StreamTranscriptionResponse) {}
   rpc CreateTranslation(AudioTranslationRequest) returns (AudioTextResponse) {
     option (google.api.http) = {
       post: "/v1/audio/translations"
@@ -579,6 +582,38 @@ message AudioTranscriptionRequest {
   }];
   repeated string timestamp_granularities = 9;
   google.protobuf.Struct extra_body = 10;
+}
+
+message TranscriptionStreamConfig {
+  // A streaming speech recognition model, shrota-swara or shrota-tiny-v9.
+  string model = 1;
+  // Optional. Only Nepali ("ne") is supported.
+  string language = 2;
+}
+
+message StreamTranscriptionRequest {
+  oneof payload {
+    TranscriptionStreamConfig config = 1;
+    // Signed 16-bit little-endian PCM at 16 kHz, mono. Each message contains
+    // 1 to 16000 whole samples. The stream can contain up to 120 s of audio.
+    bytes audio = 2;
+  }
+}
+
+message StreamTranscriptionResponse {
+  enum Type {
+    TYPE_UNSPECIFIED = 0;
+    TYPE_READY = 1;
+    TYPE_PARTIAL = 2;
+    TYPE_FINAL = 3;
+  }
+  Type type = 1;
+  // Starts at zero for READY and increases by one per response.
+  uint32 sequence = 2;
+  string text = 3;
+  string language = 4;
+  // Cumulative received audio in seconds.
+  double duration = 5;
 }
 
 message AudioTranslationRequest {
