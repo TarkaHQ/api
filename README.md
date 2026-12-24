@@ -475,6 +475,13 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+For [DeepSeek V4.1 Flash](https://tarkahq.com/inference/deepseek-v4-1-flash/),
+use `deepseek-v4.1-flash` with either endpoint. A standard inference key
+charges the organization’s balance at the current [fresh input, cached input
+and output rates](https://tarkahq.com/inference/deepseek-v4-1-flash/#prepaid).
+This applies to existing keys too. A dedicated [Tarka Unlimited seat key](https://tarkahq.com/docs/inference/unlimited/)
+covers those tokens during the paid term and never falls back to prepaid credit.
+
 To limit a long answer, set one positive integer on the request. The usual
 ceiling is 32,768 tokens. Only eligible routes for `deepseek-v4.1-flash` accept
 up to 393,216. Your key, the model and the space left in its context window
@@ -502,12 +509,13 @@ key, mix the following parts with text in a user message and set `store` to
 | Chat Completions | `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}` |
 | Responses | `{"type":"input_image","image_url":"data:image/png;base64,..."}` |
 
-Send up to four PNG, JPEG or WebP images in each request. The URL field
-accepts standard base64, a data URL or a public HTTPS image URL without
-redirects. Use inline data for private screenshots. Each image can contain
-up to 16 million pixels, with at most 8,192 pixels per side, a 32:1 aspect
-ratio and 5 MiB before and after preparation. Keep the encoded image values
-within 7 MiB total and the JSON request within 8 MiB. Image tokens count
+Send up to 100 PNG, JPEG or WebP images per request, including images from
+earlier turns and tool results. The URL field accepts standard base64, a
+data URL or a public HTTPS image URL without redirects. Use inline data
+for private screenshots. Each file can be up to 20 MiB before encoding,
+with at most 64 million pixels, 65,535 pixels per side and a 128:1 aspect
+ratio. Keep the full JSON request within 128 MiB including base64, with
+at most 8 MiB of non-image content. Image tokens count
 toward the 1,048,576-token context along with text, tools and requested
 output. If an image cannot be processed, the request returns an error.
 

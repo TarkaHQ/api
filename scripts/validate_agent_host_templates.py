@@ -635,8 +635,8 @@ def main() -> None:
         if nested_scalar(runtime, "managed_model") != "true":
             raise ValueError(f"{path.name}: managed_model must be true")
         # Agent Hosts run in eu-1, so the default is the EU-routed alias.
-        if nested_scalar(runtime, "default_model_alias") != "deepseek-v4.1-flash-eu":
-            raise ValueError(f"{path.name}: default model must be deepseek-v4.1-flash-eu")
+        if nested_scalar(runtime, "default_model_alias") != "deepseek-v4.1-flash":
+            raise ValueError(f"{path.name}: default model must be deepseek-v4.1-flash")
         context_limit = int(nested_scalar(runtime, "context_token_limit"))
         compaction_limit = int(nested_scalar(runtime, "compaction_threshold_tokens"))
         if context_limit != 81920 or not 50000 <= compaction_limit < context_limit:

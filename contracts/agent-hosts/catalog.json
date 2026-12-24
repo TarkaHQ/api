@@ -7,7 +7,7 @@
       "tier": "core",
       "service_count": 5,
       "file": "auto-ontology.compose.yaml",
-      "sha256": "d519123e09dc03a455044912e10c83ce15dc4b6020321b2964c66db7e39b75e4"
+      "sha256": "06882bde18d26448315af7ecc335078d90606141b9753817f7f1dd03e947b19d"
     },
     {
       "id": "hermes",
@@ -15,7 +15,7 @@
       "tier": "core",
       "service_count": 2,
       "file": "hermes.compose.yaml",
-      "sha256": "539174c9f9e3efd80eff34910737f2b88e533c816de788d242e868abd3c8e9a0"
+      "sha256": "b9909f93e251d35d4a7056180fc9ff36b6041a472e76525622dc81caa3bba24a"
     },
     {
       "id": "n8n",
@@ -23,7 +23,7 @@
       "tier": "core",
       "service_count": 1,
       "file": "n8n.compose.yaml",
-      "sha256": "218666eb597b7a0c4fb19ec86313b648da76dd6e1baf188900a3d9abd2a13acb"
+      "sha256": "0cafe6d9d6845d1ff077212217036bf457355d30a326e3eb77679f562a9be628"
     },
     {
       "id": "onyx",
@@ -31,7 +31,7 @@
       "tier": "pro",
       "service_count": 9,
       "file": "onyx.compose.yaml",
-      "sha256": "d9028e3c81cb566bcc8258aa0a84510a2e5f4994e33ed601d59e7b50f4060694"
+      "sha256": "281feeef5cee1d56785239ad96ee36b3c4bb22b3df61700802ee3614cac8f846"
     },
     {
       "id": "openclaw",
@@ -39,7 +39,7 @@
       "tier": "core",
       "service_count": 2,
       "file": "openclaw.compose.yaml",
-      "sha256": "1ec230e26b4668839e5c9ddbc87d33f01fd40dceb2bef99306c0f39394200676"
+      "sha256": "98fdbbdb2a0cced96d8bff104279e3b56aa15aa569797115b122d042a0fc4107"
     }
   ]
 }
