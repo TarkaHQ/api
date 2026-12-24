@@ -24,7 +24,7 @@ x-tarka:
       default: "false"
   runtime_profile:
     managed_model: true
-    default_model_alias: deepseek-v4.1-flash-eu
+    default_model_alias: deepseek-v4.1-flash
     context_token_limit: 81920
     compaction_threshold_tokens: 65536
     utility_modalities: [embedding, rerank]

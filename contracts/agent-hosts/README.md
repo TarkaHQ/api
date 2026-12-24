@@ -19,6 +19,11 @@ explicit, persistent volumes have quotas, public routes are declared, and
 secrets are supplied through Agent Host variables. These are therefore not
 drop-in replacements for the upstream projects' local-development files.
 
+New hosts default to [DeepSeek V4.1 Flash](https://tarkahq.com/inference/deepseek-v4-1-flash/)
+(`deepseek-v4.1-flash`). Standard inference calls use the
+[pay-as-you-go rates](https://tarkahq.com/inference/deepseek-v4-1-flash/#prepaid).
+An update that omits the model keeps the host’s existing choice.
+
 Use `template_id: auto-ontology` with `AUTO_ONTOLOGY_ADMIN_EMAIL` and the
 secret `AUTO_ONTOLOGY_ADMIN_PASSWORD` (16–64 characters). The managed runtime
 initializes the database and first administrator, supplies per-App secrets,
@@ -139,7 +144,7 @@ credential points at `http://tarka/v1`; its `tarka-local` key is a non-secret
 SDK compatibility marker, replaced by the private platform gateway. The
 reserved credential ID `tarkaInference` is refreshed on startup; create a
 separate credential for other providers. Use Chat Completions and a live Tarka
-model such as `deepseek-v4.1-flash-eu`, or, on a host with its own model
+model such as `deepseek-v4.1-flash`, or, on a host with its own model
 endpoint, that endpoint's model, which the credential's model list includes.
 Support for the OpenAI Responses API, Assistants, or other provider-specific
 APIs is not implied.

@@ -105,7 +105,8 @@ class InferenceRequestLimitContractTests(unittest.TestCase):
             for route, part in (("chat/completions", "image_url.url"), ("responses", "input_image")):
                 desc = paths[f"/v{version}/{route}"]["post"]["description"]
                 for term in (part, "eligible paid seat key", "deepseek-v4.1-flash",
-                             "PNG, JPEG or WebP", "public HTTPS URL", "5 MiB", "7 MiB"):
+                             "100 PNG, JPEG or WebP", "public HTTPS URL", "20 MiB before encoding",
+                             "128 MiB including base64", "8 MiB of non-image content"):
                     self.assertIn(term, desc)
                 if route == "chat/completions":
                     self.assertIn("OCR requests require utilities scope and reject remote image URLs", desc)
