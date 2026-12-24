@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tarka organization billing verification",
-    "version": "1.1.0",
-    "description": "Organization billing, verification and eSewa prepaid credit. Card setup alone makes no purchase and grants no entitlement. A confirmed live wallet top-up can satisfy an eligible signup check. A card-only requirement still requires a verified card. Product requests can return card_verification_required even for free products. Existing balance, ledger and plan fields remain available."
+    "version": "1.2.0",
+    "description": "Organization billing, verification and eSewa prepaid credit. Card setup alone makes no purchase and grants no entitlement. A confirmed live wallet top-up can satisfy an eligible signup check. A card-only requirement still requires a verified card. Product requests can return card_verification_required even for free products. Existing balance, ledger and plan fields remain available. Owners and admins can manage billing profiles and private payment documents where enabled. Money is in the transaction currency in minor units. Wallet amounts are in paisa, independent of the credit ledger currency."
   },
   "servers": [
     {
@@ -419,6 +419,534 @@
           }
         }
       }
+    },
+    "/control/v1/orgs/{org_id}/billing/checkout-sessions": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createBillingCheckoutSession",
+        "summary": "Create a Stripe checkout session (owners/admins only)",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CardSetup"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TopUp"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Subscription"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hosted Stripe Checkout URL. Returning from Checkout is not verification proof; read billing status after the server verifies Stripe state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Request refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Request refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Request refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Uses an organization billing profile revision when required by document settings. Card setup is unaffected."
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/khalti": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createKhaltiCheckout",
+        "summary": "Open or resume a live Khalti payment",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaltiCheckout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Open or resume a live Khalti payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KhaltiCheckoutResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listBillingDocuments",
+        "summary": "List paid sales and refunds across payment methods",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive Nepal date."
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Exclusive Nepal date."
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "khalti",
+                "esewa",
+                "stripe"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sale",
+                "refund"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Use the next cursor from the preceding page."
+            }
+          },
+          {
+            "name": "needs_tds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List paid sales and refunds across payment methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDocumentPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents/settings": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBillingDocumentSettings",
+        "summary": "Read current profile, eligibility and reporting periods",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "responses": {
+          "200": {
+            "description": "Read current profile, eligibility and reporting periods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDocumentSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents/profile": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "saveBillingBuyer",
+        "summary": "Create or replace the current billing profile",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBillingBuyer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Create or replace the current billing profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDocumentProfile"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents/{document_id}/download": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "document_id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "in": "path"
+        }
+      ],
+      "post": {
+        "operationId": "downloadBillingDocument",
+        "summary": "Download a PDF on explicit request. Issuers may count reprints.",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingDocumentDownload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Private attachment. Signed provider URLs stay on the server.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents/certificates": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "submitWithholdingCertificate",
+        "summary": "Submit new or replacement withholding evidence",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithholdingSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Submit new or replacement withholding evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingSubmissionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents/exports": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "requestBillingExport",
+        "summary": "Request a private accountant archive including available issuer PDFs",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Request a private accountant archive including available issuer PDFs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingExport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listBillingExports",
+        "summary": "Poll exports belonging to the current requester",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "responses": {
+          "200": {
+            "description": "Poll exports belonging to the current requester",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingExportList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
+    },
+    "/control/v1/orgs/{org_id}/billing/documents/exports/{export_id}": {
+      "parameters": [
+        {
+          "name": "org_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "export_id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "in": "path"
+        }
+      ],
+      "get": {
+        "operationId": "downloadBillingExport",
+        "summary": "Download a ready, unexpired ZIP for the current requester",
+        "description": "Organization owner or admin only. Private response. Availability depends on billing configuration.",
+        "responses": {
+          "200": {
+            "description": "Private attachment. Signed provider URLs stay on the server.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/BillingError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -465,6 +993,13 @@
           },
           "esewa": {
             "$ref": "#/components/schemas/ESewaAccount"
+          },
+          "documents_enabled": {
+            "type": "boolean",
+            "description": "When true, read document settings before offering live checkout. Omitted for other members and when disabled."
+          },
+          "khalti": {
+            "$ref": "#/components/schemas/KhaltiAccount"
           }
         },
         "additionalProperties": true
@@ -501,14 +1036,26 @@
             "const": "top_up"
           },
           "currency": {
+            "type": "string",
             "enum": [
               "usd",
-              "eur"
-            ]
+              "eur",
+              "inr"
+            ],
+            "description": "INR requires an accepted top-up quote."
           },
           "amount_cents": {
             "type": "integer",
             "minimum": 1
+          },
+          "document_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current profile revision required when document settings enable this payment method. A country or profile change requires a fresh quote."
+          },
+          "quote_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -532,6 +1079,11 @@
           },
           "plan": {
             "type": "string"
+          },
+          "document_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current profile revision required when document settings enable this payment method. A country or profile change requires a fresh quote."
           }
         }
       },
@@ -614,10 +1166,9 @@
           },
           "total_minor": {
             "type": "integer",
-            "minimum": 113000,
+            "minimum": 1,
             "maximum": 16950000,
-            "multipleOf": 113000,
-            "description": "Total in NPR paisa, including 13% VAT."
+            "description": "Net wallet payment, equal to credit plus VAT less approved TDS. Without withholding this is 113% of credit."
           },
           "balance_currency": {
             "type": "string",
@@ -630,6 +1181,11 @@
           "ledger_credit_microcents": {
             "type": "string",
             "pattern": "^[0-9]+$"
+          },
+          "tds_minor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Approved tax withheld on the pre-VAT amount. Zero when omitted."
           }
         }
       },
@@ -741,10 +1297,9 @@
           },
           "total_minor": {
             "type": "integer",
-            "minimum": 113000,
+            "minimum": 1,
             "maximum": 16950000,
-            "multipleOf": 113000,
-            "description": "Total in NPR paisa, including 13% VAT."
+            "description": "Net wallet payment, equal to credit plus VAT less approved TDS. Without withholding this is 113% of credit."
           },
           "balance_currency": {
             "type": "string",
@@ -764,6 +1319,16 @@
           },
           "profile": {
             "$ref": "#/components/schemas/NprBillingProfile"
+          },
+          "document_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current profile revision required when document settings enable this payment method. A country or profile change requires a fresh quote."
+          },
+          "tds_minor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Approved tax withheld on the pre-VAT amount. Zero when omitted."
           }
         },
         "additionalProperties": false
@@ -914,6 +1479,741 @@
               "$ref": "#/components/schemas/NprReceipt"
             },
             "maxItems": 25
+          }
+        }
+      },
+      "KhaltiCheckout": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "amount_minor",
+          "credit_minor",
+          "total_minor"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{8,200}$",
+            "description": "Use one key per attempt. Retry the same request with the same key."
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 100000,
+            "maximum": 15000000,
+            "multipleOf": 100000,
+            "description": "Prepaid credit in NPR paisa before VAT."
+          },
+          "credit_minor": {
+            "type": "integer",
+            "minimum": 100000,
+            "maximum": 15000000,
+            "multipleOf": 100000,
+            "description": "Must equal amount_minor."
+          },
+          "total_minor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16950000,
+            "description": "Net wallet payment, equal to credit plus VAT less approved TDS. Without withholding this is 113% of credit."
+          },
+          "balance_currency": {
+            "type": "string",
+            "enum": [
+              "npr",
+              "usd",
+              "eur"
+            ]
+          },
+          "pricing_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "billing_country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/NprBillingProfile"
+          },
+          "document_profile_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current profile revision required when document settings enable this payment method. A country or profile change requires a fresh quote."
+          },
+          "tds_minor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Approved tax withheld on the pre-VAT amount. Zero when omitted."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Supply balance currency and pricing version from the wallet account for foreign-currency balances."
+      },
+      "KhaltiCheckoutResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "KhaltiAccount": {
+        "type": "object",
+        "required": [
+          "can_start",
+          "balance_currency",
+          "balance_microcents",
+          "profile",
+          "tax_bps"
+        ],
+        "properties": {
+          "can_start": {
+            "type": "boolean",
+            "description": "Checkout is enabled for this organization with an available quote."
+          },
+          "needs_review": {
+            "type": "boolean"
+          },
+          "balance_currency": {
+            "type": "string",
+            "enum": [
+              "npr",
+              "usd",
+              "eur"
+            ]
+          },
+          "balance_microcents": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/NprBillingProfile"
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NprReceipt"
+            },
+            "maxItems": 25
+          },
+          "pricing_version": {
+            "type": "string"
+          },
+          "credit_fx_numerator": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "credit_fx_denominator": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "npr_per_usd": {
+            "type": "string"
+          },
+          "markup_bps": {
+            "type": "integer"
+          },
+          "tax_mode": {
+            "type": "string",
+            "enum": [
+              "exclusive"
+            ]
+          },
+          "tax_bps": {
+            "type": "integer"
+          },
+          "pending_pidx": {
+            "type": "string"
+          }
+        },
+        "description": "Live Khalti checkout capability. The balance currency may differ from NPR."
+      },
+      "BillingBuyer": {
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "country",
+          "email",
+          "business",
+          "pan"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "business": {
+            "type": "boolean"
+          },
+          "pan": {
+            "type": "string",
+            "pattern": "^([0-9]{9})?$",
+            "description": "Nine digits for Nepal businesses. Use an empty string when inapplicable. Preserve leading zeros."
+          },
+          "tax_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Non-Nepal tax identifier."
+          },
+          "purchase_order": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "request_tds": {
+            "type": "boolean",
+            "description": "Request finance verification of a Nepal business for net wallet payments."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BillingBuyerSnapshot": {
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "country",
+          "email",
+          "business",
+          "pan"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "business": {
+            "type": "boolean"
+          },
+          "pan": {
+            "type": "string"
+          },
+          "tax_id": {
+            "type": "string"
+          },
+          "purchase_order": {
+            "type": "string"
+          }
+        },
+        "description": "Details recorded when the payment or invoice was created. Historical records can contain empty values."
+      },
+      "BillingDocumentProfile": {
+        "type": "object",
+        "required": [
+          "id",
+          "buyer",
+          "tds_bps",
+          "wallet_approved",
+          "stripe_approved"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/BillingBuyer"
+          },
+          "tds_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999,
+            "description": "Approved basis points of pre-VAT credit, zero when unapproved. Round to the nearest paisa."
+          },
+          "wallet_approved": {
+            "type": "boolean"
+          },
+          "stripe_approved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SaveBillingBuyer": {
+        "type": "object",
+        "required": [
+          "buyer"
+        ],
+        "properties": {
+          "previous_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/BillingBuyer"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Supply previous_id for edits. An actual change creates a new revision and resets approvals."
+      },
+      "NepalCalendar": {
+        "type": "object",
+        "required": [
+          "date_ad",
+          "date_bs",
+          "fiscal_year",
+          "fiscal_start",
+          "fiscal_end",
+          "month_start",
+          "month_end"
+        ],
+        "properties": {
+          "date_ad": {
+            "type": "string",
+            "format": "date"
+          },
+          "date_bs": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "fiscal_year": {
+            "type": "string"
+          },
+          "fiscal_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "fiscal_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "month_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "month_end": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "Nepal civil date and Bikram Sambat date. AD period boundaries are inclusive."
+      },
+      "BillingDocumentSettings": {
+        "type": "object",
+        "required": [
+          "wallet",
+          "stripe",
+          "tds",
+          "exports",
+          "outstanding",
+          "overdue",
+          "today",
+          "previous_month",
+          "previous_year"
+        ],
+        "properties": {
+          "wallet": {
+            "type": "boolean"
+          },
+          "stripe": {
+            "type": "boolean"
+          },
+          "tds": {
+            "type": "boolean"
+          },
+          "exports": {
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/BillingDocumentProfile"
+          },
+          "outstanding": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "today": {
+            "$ref": "#/components/schemas/NepalCalendar"
+          },
+          "previous_month": {
+            "$ref": "#/components/schemas/NepalCalendar"
+          },
+          "previous_year": {
+            "$ref": "#/components/schemas/NepalCalendar"
+          }
+        }
+      },
+      "WithholdingEvidence": {
+        "type": "object",
+        "required": [
+          "status",
+          "due_date",
+          "overdue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "submitted",
+              "accepted",
+              "rejected"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BillingDocument": {
+        "type": "object",
+        "required": [
+          "id",
+          "seller",
+          "provider",
+          "source_id",
+          "transaction_id",
+          "kind",
+          "confirmed_at",
+          "buyer",
+          "currency",
+          "gross_minor",
+          "tax_known",
+          "tax_minor",
+          "tds_minor",
+          "paid_minor",
+          "historical",
+          "status",
+          "cbms_synced",
+          "calendar",
+          "reversed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seller": {
+            "type": "string",
+            "enum": [
+              "np",
+              "us"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "khalti",
+              "esewa",
+              "stripe"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "transaction_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "refund"
+            ]
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "original_number": {
+            "type": "string"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "buyer": {
+            "$ref": "#/components/schemas/BillingBuyerSnapshot"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "npr",
+              "usd",
+              "eur",
+              "inr"
+            ]
+          },
+          "gross_minor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tax_known": {
+            "type": "boolean"
+          },
+          "tax_minor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Ignore when tax_known is false."
+          },
+          "tds_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paid_minor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "historical": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "issuing",
+              "checking",
+              "ready",
+              "review",
+              "void"
+            ]
+          },
+          "number": {
+            "type": "string"
+          },
+          "cbms_synced": {
+            "type": "boolean"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/NepalCalendar"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/WithholdingEvidence"
+          }
+        },
+        "description": "Positive absolute amounts. Refunds reverse their parent in accounting reports. The fiscal PDF is available only in ready state. Payment evidence is separate."
+      },
+      "BillingDocumentPage": {
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingDocument"
+            },
+            "maxItems": 25
+          },
+          "next": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "BillingDocumentDownload": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "credit_note",
+              "receipt",
+              "certificate"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "WithholdingSubmission": {
+        "type": "object",
+        "required": [
+          "document_ids",
+          "reference",
+          "amount_minor",
+          "pdf_base64"
+        ],
+        "properties": {
+          "document_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pdf_base64": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "application/pdf",
+            "maxLength": 1398104
+          }
+        },
+        "additionalProperties": false,
+        "description": "One PDF up to 1 MiB. The amount must cover the selected payments for the same PAN and Nepal month exactly."
+      },
+      "WithholdingSubmissionResult": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "BillingExportRequest": {
+        "type": "object",
+        "required": [
+          "from",
+          "until"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false,
+        "description": "From is inclusive and until is exclusive, in Nepal time. Select at most 370 days."
+      },
+      "BillingExport": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "until",
+          "status",
+          "incomplete",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "building",
+              "ready",
+              "failed",
+              "expired"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "incomplete": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BillingExportList": {
+        "type": "object",
+        "required": [
+          "exports"
+        ],
+        "properties": {
+          "exports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingExport"
+            }
           }
         }
       }
