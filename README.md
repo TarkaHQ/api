@@ -50,15 +50,15 @@ cannot describe precisely.
 ## Billing documents
 
 Use the [billing HTTP contract](openapi/tarka-billing-v1.openapi.json) with an
-organization owner or admin session. Check §documents_enabled§ on the billing
-account before calling §/control/v1/orgs/{org_id}/billing/documents/settings§.
+organization owner or admin session. Check `documents_enabled` on the billing
+account before calling `/control/v1/orgs/{org_id}/billing/documents/settings`.
 When enabled for a payment method, save a billing profile and pass its current
-§document_profile_id§ at checkout. An edit creates a new revision. Approval
+`document_profile_id` at checkout. An edit creates a new revision. Approval
 for withholding or cross-border sales applies to a single revision.
 
 For live NPR wallets the payment is prepaid credit plus VAT less any approved
-withholding. Compute §tds_minor§ from the pre-VAT credit in paisa and the
-approved §tds_bps§. Keep §credit_minor§ unchanged. A missing or overdue
+withholding. Compute `tds_minor` from the pre-VAT credit in paisa and the
+approved `tds_bps`. Keep `credit_minor` unchanged. A missing or overdue
 certificate can block new deductions. Pay the gross amount to proceed without
 a deduction. Use the same idempotency key only for an identical checkout.
 
