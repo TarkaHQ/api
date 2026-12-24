@@ -641,6 +641,16 @@
         "type": "object",
         "additionalProperties": true,
         "required": ["model", "messages"],
+        "if": {
+          "required": ["model"],
+          "properties": {"model": {"const": "deepseek-v4.1-flash"}}
+        },
+        "else": {
+          "properties": {
+            "max_tokens": {"maximum": 32768},
+            "max_completion_tokens": {"maximum": 32768}
+          }
+        },
         "properties": {
           "model": {
             "type": "string",
@@ -673,14 +683,14 @@
           "max_tokens": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 32768,
-            "description": "Legacy maximum number of generated tokens."
+            "maximum": 393216,
+            "description": "Legacy limit on generated tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit."
           },
           "max_completion_tokens": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 32768,
-            "description": "Maximum number of generated completion tokens."
+            "maximum": 393216,
+            "description": "Limit on generated completion tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit."
           },
           "temperature": {
             "type": "number",
@@ -956,6 +966,15 @@
         "type": "object",
         "additionalProperties": true,
         "required": ["model", "input"],
+        "if": {
+          "required": ["model"],
+          "properties": {"model": {"const": "deepseek-v4.1-flash"}}
+        },
+        "else": {
+          "properties": {
+            "max_output_tokens": {"maximum": 32768}
+          }
+        },
         "properties": {
           "model": {
             "type": "string",
@@ -977,7 +996,12 @@
               {"type": "array", "items": {"type": "object", "additionalProperties": true}}
             ]
           },
-          "max_output_tokens": {"type": "integer", "minimum": 1, "maximum": 32768},
+          "max_output_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 393216,
+            "description": "Limit on generated output tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit."
+          },
           "metadata": {"type": "object", "additionalProperties": {"type": "string"}},
           "parallel_tool_calls": {"type": "boolean"},
           "previous_response_id": {"type": ["string", "null"]},

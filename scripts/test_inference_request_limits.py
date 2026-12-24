@@ -16,8 +16,8 @@ GENERATED_CONTRACT = ROOT / "openapi" / "tarka-inference-v1.swagger.json"
 
 TYPED_FIELD_LIMITS = {
     "ChatCompletionRequest": {
-        "max_tokens": {"minimum": 1, "maximum": 32768},
-        "max_completion_tokens": {"minimum": 1, "maximum": 32768},
+        "max_tokens": {"minimum": 1, "maximum": 393216},
+        "max_completion_tokens": {"minimum": 1, "maximum": 393216},
         "n": {"minimum": 1, "maximum": 8},
     },
     "OCRRequest": {
@@ -35,7 +35,7 @@ TYPED_FIELD_LIMITS = {
 
 AUTHORED_ONLY_FIELD_LIMITS = {
     "ResponseCreateRequest": {
-        "max_output_tokens": {"minimum": 1, "maximum": 32768},
+        "max_output_tokens": {"minimum": 1, "maximum": 393216},
     },
 }
 
@@ -98,6 +98,50 @@ class InferenceRequestLimitContractTests(unittest.TestCase):
                                 properties[field_name].get("x-tarka-max-bytes"),
                                 expected,
                             )
+
+    def test_only_exact_flash_alias_has_a_larger_request_ceiling(self) -> None:
+        for path in AUTHORED_CONTRACTS:
+            schemas = load_json_object(path)["components"]["schemas"]
+            for name, fields in (
+                ("ChatCompletionRequest", ("max_tokens", "max_completion_tokens")),
+                ("ResponseCreateRequest", ("max_output_tokens",)),
+            ):
+                with self.subTest(path=path.name, schema=name):
+                    schema = schemas[name]
+                    self.assertIn("model", schema["required"])
+                    self.assertEqual(schema["if"], {
+                        "required": ["model"],
+                        "properties": {"model": {"const": "deepseek-v4.1-flash"}},
+                    })
+                    self.assertEqual(schema["else"], {
+                        "properties": {field: {"maximum": 32768} for field in fields},
+                    })
+                    for field in fields:
+                        prop = schema["properties"][field]
+                        self.assertEqual(prop["type"], "integer")
+                        self.assertNotIn(field, schema["required"])
+                        self.assertNotIn("default", prop)
+                        self.assertIn("eligible deepseek-v4.1-flash", prop["description"])
+                    self.assertNotIn("if", schemas["OCRRequest"])
+
+    def test_native_contract_documents_conditional_limits(self) -> None:
+        # Swagger 2 cannot express the model conditional. Preserve the integer
+        # wire types and spell out both bounds for generated client users.
+        doc = load_json_object(GENERATED_CONTRACT)
+        chat = doc["definitions"]["v1ChatCompletionRequest"]
+        for field in ("max_tokens", "max_completion_tokens"):
+            prop = chat["properties"][field]
+            self.assertEqual(prop["format"], "int32")
+            self.assertNotIn("default", prop)
+            self.assertNotIn(field, chat.get("required", []))
+            self.assertIn("eligible deepseek-v4.1-flash", prop["description"])
+            self.assertIn("32,768", prop["description"])
+        for version in ("v1", "v2"):
+            post = doc["paths"][f"/{version}/responses"]["post"]
+            self.assertIn("body.max_output_tokens", post["description"])
+            self.assertIn("eligible deepseek-v4.1-flash", post["description"])
+            self.assertIn("393,216", post["description"])
+            self.assertIn("32,768", post["description"])
 
     def test_generated_contract_preserves_typed_rpc_limits(self) -> None:
         document = load_json_object(GENERATED_CONTRACT)

@@ -454,6 +454,23 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
+To limit a long answer, set one positive integer on the request. The usual
+ceiling is 32,768 tokens. Only eligible routes for `deepseek-v4.1-flash` accept
+up to 393,216. Your key, the model and the space left in its context window
+can lower the limit. Omitting the field keeps the existing default. For long
+outputs, use streaming and allow enough time for generation.
+
+| Operation | REST field | Native gRPC field |
+| --- | --- | --- |
+| Chat Completions | `max_completion_tokens` or the legacy `max_tokens` | `ChatCompletionRequest.max_completion_tokens` or `ChatCompletionRequest.max_tokens` |
+| Responses | `max_output_tokens` | `OpenAIRequest.body.max_output_tokens` |
+
+The same limits apply to unary and streaming calls. The JSON chat RPCs
+`CreateOpenAIChatCompletion` and `StreamOpenAIChatCompletion` take the REST
+fields inside `OpenAIRequest.body`. The generated Swagger 2 document lists
+the largest supported value. See the authored OpenAPI 3.1 schemas for the
+model-specific bounds.
+
 For OCR through the same OpenAI-compatible method, select an OCR model and send
 an inline image as a standard multimodal content part:
 

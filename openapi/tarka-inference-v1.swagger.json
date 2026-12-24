@@ -539,6 +539,8 @@
     },
     "/v1/responses": {
       "post": {
+        "summary": "Generate a response.",
+        "description": "Set body.max_output_tokens to limit generated tokens in CreateResponse or StreamResponse.\nOnly eligible deepseek-v4.1-flash routes accept up to 393,216 tokens.\nOther routes accept at most 32,768. The remaining context can lower this limit.",
         "operationId": "InferenceService_CreateResponse",
         "responses": {
           "200": {
@@ -1025,6 +1027,8 @@
     },
     "/v2/responses": {
       "post": {
+        "summary": "Generate a response.",
+        "description": "Set body.max_output_tokens to limit generated tokens in CreateResponse or StreamResponse.\nOnly eligible deepseek-v4.1-flash routes accept up to 393,216 tokens.\nOther routes accept at most 32,768. The remaining context can lower this limit.",
         "operationId": "InferenceService_CreateResponse2",
         "responses": {
           "200": {
@@ -1435,7 +1439,8 @@
         "max_tokens": {
           "type": "integer",
           "format": "int32",
-          "maximum": 32768,
+          "description": "Legacy limit on generated tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit.",
+          "maximum": 393216,
           "minimum": 1
         },
         "temperature": {
@@ -1495,7 +1500,8 @@
         "max_completion_tokens": {
           "type": "integer",
           "format": "int32",
-          "maximum": 32768,
+          "description": "Limit on generated completion tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit.",
+          "maximum": 393216,
           "minimum": 1
         },
         "response_format": {

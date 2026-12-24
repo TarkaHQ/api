@@ -74,6 +74,8 @@ service InferenceService {
   // The OpenAI JSON RPCs preserve the complete compatibility payload while
   // still traversing the same authenticated gRPC service as typed callers.
   // The REST gateway unwraps body and data at the HTTP boundary.
+  // In body, use max_completion_tokens or max_tokens with the same limits as
+  // ChatCompletionRequest. StreamOpenAIChatCompletion uses the same fields.
   rpc CreateOpenAIChatCompletion(OpenAIRequest) returns (OpenAIResponse) {}
   rpc StreamOpenAIChatCompletion(OpenAIRequest) returns (stream OpenAIStreamEvent) {}
   // Embeds queries or document passages into normalized vectors for retrieval.
@@ -114,6 +116,11 @@ service InferenceService {
       }
     };
   }
+  // Generate a response.
+  //
+  // Set body.max_output_tokens to limit generated tokens in CreateResponse or StreamResponse.
+  // Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens.
+  // Other routes accept at most 32,768. The remaining context can lower this limit.
   rpc CreateResponse(OpenAIRequest) returns (OpenAIResponse) {
     option (google.api.http) = {
       post: "/v1/responses"
@@ -284,8 +291,9 @@ message ChatCompletionRequest {
   repeated ChatMessage messages = 2;
   bool stream = 3;
   optional int32 max_tokens = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    description: "Legacy limit on generated tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit."
     minimum: 1
-    maximum: 32768
+    maximum: 393216
   }];
   optional double temperature = 5;
   optional double top_p = 6;
@@ -305,8 +313,9 @@ message ChatCompletionRequest {
     maximum: 8
   }];
   optional int32 max_completion_tokens = 19 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    description: "Limit on generated completion tokens. Only eligible deepseek-v4.1-flash routes accept up to 393,216 tokens. Other routes accept at most 32,768. The remaining context can lower this limit."
     minimum: 1
-    maximum: 32768
+    maximum: 393216
   }];
   google.protobuf.Struct response_format = 20;
   optional bool logprobs = 21;
