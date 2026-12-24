@@ -31,7 +31,7 @@ deployment manifests, and repository dependencies.
 | `openapi/tarka-control-v1.swagger.json` | Generated OpenAPI v2 description of the control API's REST transcoding surface |
 | `openapi/tarka-inference-v1.openapi.json` | Authored OpenAPI 3.1 contract for the supported OpenAI-compatible inference surface |
 | `openapi/tarka-iam-oauth-v1.openapi.json` | Authored customer OAuth discovery, CIMD, public DCR, authorization and token contracts on the configured environment issuer |
-| `openapi/tarka-billing-v1.openapi.json` | Authored organization billing, card verification and eSewa prepaid credit HTTP contract |
+| `openapi/tarka-billing-v1.openapi.json` | Authored organization billing, card verification, wallet payments, withholding and billing document HTTP contract |
 | `openapi/tarka-runtime-v1.openapi.json` | Authored HTTP contract for trusted harness runs, verified messaging claims and private replies on the configured gateway origin |
 | `openapi/tarka-inference-v2.openapi.json` | Authored OpenAPI 3.1 contract for the deprecated `/v2` REST alias |
 | `openapi/tarka-inference-v1.swagger.json` | Generated OpenAPI v2 description of protobuf-bound inference methods |
@@ -46,6 +46,27 @@ protobuf annotations and CI rejects drift. The authored inference OpenAPI
 documents define the exact HTTP wire contracts for `/v1` and `/v2`, including
 multipart uploads and byte-stream responses that protobuf transcoding alone
 cannot describe precisely.
+
+## Billing documents
+
+Use the [billing HTTP contract](openapi/tarka-billing-v1.openapi.json) with an
+organization owner or admin session. Check `documents_enabled` on the billing
+account before calling `/control/v1/orgs/{org_id}/billing/documents/settings`.
+When enabled for a payment method, save a billing profile and pass its current
+`document_profile_id` at checkout. An edit creates a new revision. Approval
+for withholding or cross-border sales applies to a single revision.
+
+For live NPR wallets the payment is prepaid credit plus VAT less any approved
+withholding. Compute `tds_minor` from the pre-VAT credit in paisa and the
+approved `tds_bps`. Keep `credit_minor` unchanged. A missing or overdue
+certificate can block new deductions. Pay the gross amount to proceed without
+a deduction. Use the same idempotency key only for an identical checkout.
+
+List confirmed payments and refunds independently of the selected wallet.
+Request a fiscal PDF only when the user chooses to download it. Reprints can
+be counted by the issuer. Use the receipt for payment evidence and the issuer
+document for tax reporting. An accountant archive belongs to its requester
+and expires after 24 hours. Inspect its register for missing documents.
 
 ## API families
 
