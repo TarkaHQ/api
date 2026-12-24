@@ -471,6 +471,25 @@ fields inside `OpenAIRequest.body`. The generated Swagger 2 document lists
 the largest supported value. See the authored OpenAPI 3.1 schemas for the
 model-specific bounds.
 
+Paid Tarka Unlimited seats can include screenshots in requests to
+`deepseek-v4.1-flash`. The model reads images natively. Use your existing seat
+key, mix the following parts with text in a user message and set `store` to
+`false`. Replace the example image with the actual base64 data.
+
+| API | Image part |
+| --- | --- |
+| Chat Completions | `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}` |
+| Responses | `{"type":"input_image","image_url":"data:image/png;base64,..."}` |
+
+Send up to four PNG, JPEG or WebP images in each request. The URL field
+accepts standard base64, a data URL or a public HTTPS image URL without
+redirects. Use inline data for private screenshots. Each image can contain
+up to 16 million pixels, with at most 8,192 pixels per side, a 32:1 aspect
+ratio and 5 MiB before and after preparation. Keep the encoded image values
+within 7 MiB total and the JSON request within 8 MiB. Image tokens count
+toward the 1,048,576-token context along with text, tools and requested
+output. If an image cannot be processed, the request returns an error.
+
 For OCR through the same OpenAI-compatible method, select an OCR model and send
 an inline image as a standard multimodal content part:
 

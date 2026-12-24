@@ -99,6 +99,17 @@ class InferenceRequestLimitContractTests(unittest.TestCase):
                                 expected,
                             )
 
+    def test_unlimited_images_and_inline_only_ocr(self) -> None:
+        for version, path in enumerate(AUTHORED_CONTRACTS, 1):
+            paths = load_json_object(path)["paths"]
+            for route, part in (("chat/completions", "image_url.url"), ("responses", "input_image")):
+                desc = paths[f"/v{version}/{route}"]["post"]["description"]
+                for term in (part, "Paid Tarka Unlimited seats", "deepseek-v4.1-flash",
+                             "PNG, JPEG or WebP", "public HTTPS URL", "5 MiB", "7 MiB"):
+                    self.assertIn(term, desc)
+                if route == "chat/completions":
+                    self.assertIn("OCR requests require utilities scope and reject remote image URLs", desc)
+
     def test_only_exact_flash_alias_has_a_larger_request_ceiling(self) -> None:
         for path in AUTHORED_CONTRACTS:
             schemas = load_json_object(path)["components"]["schemas"]
