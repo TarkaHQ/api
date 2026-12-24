@@ -31,6 +31,14 @@ class BillingDocuments(unittest.TestCase):
             content = item[verb]["responses"]["200"]["content"]
             self.assertEqual(content[mime]["schema"]["format"], "binary")
 
+    def test_snapshot_includes_optional_buyer_fields(self):
+        snapshot = self.schemas["BillingBuyerSnapshot"]
+        buyer = self.schemas["BillingBuyer"]["properties"]
+        for key, field in buyer.items():
+            self.assertEqual(snapshot["properties"][key]["type"], field["type"])
+        self.assertNotIn("request_tds", snapshot["required"])
+        self.assertEqual(snapshot["properties"]["request_tds"]["type"], "boolean")
+
     def test_amounts_and_evidence(self):
         self.assertEqual(self.schemas["BillingBuyer"]["properties"]["pan"]["type"], "string")
         for checkout in ["ESewaCheckout", "KhaltiCheckout"]:

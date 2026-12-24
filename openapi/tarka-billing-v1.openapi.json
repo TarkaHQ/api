@@ -1739,6 +1739,10 @@
           },
           "purchase_order": {
             "type": "string"
+          },
+          "request_tds": {
+            "type": "boolean",
+            "description": "Whether the buyer requested TDS verification when the snapshot was recorded. Use the document's tds_minor for the actual amount withheld."
           }
         },
         "description": "Details recorded when the payment or invoice was created. Historical records can contain empty values."
