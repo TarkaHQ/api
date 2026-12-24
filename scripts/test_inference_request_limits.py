@@ -104,7 +104,7 @@ class InferenceRequestLimitContractTests(unittest.TestCase):
             paths = load_json_object(path)["paths"]
             for route, part in (("chat/completions", "image_url.url"), ("responses", "input_image")):
                 desc = paths[f"/v{version}/{route}"]["post"]["description"]
-                for term in (part, "Paid Tarka Unlimited seats", "deepseek-v4.1-flash",
+                for term in (part, "eligible paid seat key", "deepseek-v4.1-flash",
                              "PNG, JPEG or WebP", "public HTTPS URL", "5 MiB", "7 MiB"):
                     self.assertIn(term, desc)
                 if route == "chat/completions":

@@ -471,7 +471,7 @@ fields inside `OpenAIRequest.body`. The generated Swagger 2 document lists
 the largest supported value. See the authored OpenAPI 3.1 schemas for the
 model-specific bounds.
 
-Paid Tarka Unlimited seats can include screenshots in requests to
+With an eligible paid seat key, you can include screenshots in requests to
 `deepseek-v4.1-flash`. The model reads images natively. Use your existing seat
 key, mix the following parts with text in a user message and set `store` to
 `false`. Replace the example image with the actual base64 data.
