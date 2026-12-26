@@ -24,6 +24,10 @@
       "description": "DatabaseService reads and writes the records of one managed database. It is\nthe canonical data API: the generated REST routes and the\nPocketBase-compatible HTTP endpoints are translations of these RPCs.\n\nEvery request names its organization and database. A sleeping database is\nstarted by the first authorized request. Collections, fields, and access\nrules come from the active release; this service never changes schema.\n\nCallers authenticate with a bearer credential:\n  - An organization owner, admin, or operator (account token, CLI token, or\n    a tk_live_ key with the databases scope) administers data. Collection\n    rules do not restrict them.\n  - A project identity token acts as that application user. Collection rules\n    and the database permissions granted in the project realm apply.\n  - An agent runtime credential additionally needs an attachment with the\n    read, write, or subscribe action.\n\nA request rejected by the database carries a RecordError status detail with\nthe per-field validation codes."
     },
     {
+      "name": "EvalsService",
+      "description": "Managed experiments. Project managers can use an evals-scoped customer\nkey to quote, submit, inspect metadata and cancel their own key's runs.\nOnly account sessions can list history, rescore or read raw evidence.\nResults are measurements of one frozen suite, never deployment approval."
+    },
+    {
       "name": "GatewayService"
     },
     {
@@ -9389,6 +9393,420 @@
         ]
       }
     },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals": {
+      "get": {
+        "operationId": "EvalsService_ListExperiments",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListExperimentsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "target_kind",
+            "description": "Optional filter before limiting results. Supported value: model_comparison.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      },
+      "post": {
+        "operationId": "EvalsService_SubmitExperiment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Experiment"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EvalsServiceSubmitExperimentBody"
+            }
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}": {
+      "get": {
+        "operationId": "EvalsService_GetExperiment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Experiment"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}/comparison": {
+      "get": {
+        "operationId": "EvalsService_CompareExperiment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Comparison"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "grader",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}/trials/{trial_id}/evidence": {
+      "get": {
+        "operationId": "EvalsService_GetTrialEvidence",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1TrialEvidence"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "trial_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}:cancel": {
+      "post": {
+        "operationId": "EvalsService_CancelExperiment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Experiment"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EvalsServiceCancelExperimentBody"
+            }
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals/{experiment_id}:rescore": {
+      "post": {
+        "summary": "Regrade retained, verified evidence. Never invokes the target.",
+        "operationId": "EvalsService_RescoreExperiment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Experiment"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "experiment_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EvalsServiceRescoreExperimentBody"
+            }
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals:putDataset": {
+      "post": {
+        "summary": "Account managers only. Validate a bounded JSONL dataset and save it in\nthe selected project bucket under a server-chosen, content-addressed key.",
+        "operationId": "EvalsService_PutDataset",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DatasetReference"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EvalsServicePutDatasetBody"
+            }
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
+    "/control/v1/orgs/{org_id}/projects/{project_id}/evals:quotePlan": {
+      "post": {
+        "summary": "Validate the dataset, resolve both targets and quote one tarka.run job.\nPlanning alone does not enqueue work or spend inference credit.",
+        "operationId": "EvalsService_QuotePlan",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ExperimentQuote"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EvalsServiceQuotePlanBody"
+            }
+          }
+        ],
+        "tags": [
+          "EvalsService"
+        ]
+      }
+    },
     "/control/v1/orgs/{org_id}/projects/{project_id}/identity": {
       "get": {
         "summary": "Reads the internal production scope without provisioning services.",
@@ -11607,6 +12025,71 @@
         }
       },
       "description": "UpdateRecordRequest carries the values and files to change."
+    },
+    "EvalsServiceCancelExperimentBody": {
+      "type": "object"
+    },
+    "EvalsServicePutDatasetBody": {
+      "type": "object",
+      "properties": {
+        "bucket_id": {
+          "type": "string"
+        },
+        "jsonl": {
+          "type": "string",
+          "format": "byte",
+          "description": "One case per line, at most 512 KiB before base64 encoding."
+        }
+      },
+      "required": [
+        "bucket_id",
+        "jsonl"
+      ]
+    },
+    "EvalsServiceQuotePlanBody": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/definitions/v1ExperimentPlan"
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "EvalsServiceRescoreExperimentBody": {
+      "type": "object",
+      "properties": {
+        "grader": {
+          "type": "string",
+          "description": "A supported, versioned grader for the experiment's case kind."
+        }
+      }
+    },
+    "EvalsServiceSubmitExperimentBody": {
+      "type": "object",
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "description": "Reuse with a different request under the same principal is a conflict."
+        },
+        "plan": {
+          "$ref": "#/definitions/v1ExperimentPlan"
+        },
+        "accepted_quote_id": {
+          "type": "string"
+        },
+        "plan_sha256": {
+          "type": "string",
+          "description": "Reject changed inputs before consuming the quote. Retries of an admitted\nsubmission return its existing experiment even if the dataset has moved."
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "plan",
+        "accepted_quote_id",
+        "plan_sha256"
+      ]
     },
     "GatewayServiceDecideApprovalBody": {
       "type": "object",
@@ -13986,6 +14469,28 @@
         }
       }
     },
+    "v1AttemptReceipt": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "metered": {
+          "type": "boolean"
+        },
+        "upstream_status": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
     "v1BatchAction": {
       "type": "string",
       "enum": [
@@ -14441,6 +14946,34 @@
       ],
       "default": "CODE_SANDBOX_STATUS_UNSPECIFIED",
       "description": "CodeSandboxStatus is the lifecycle of an isolated sandbox instance.\n\n - CODE_SANDBOX_STATUS_QUEUED: Capacity has been reserved but the runtime is not ready. Queue/setup time\ndoes not consume the requested sandbox lifetime or incur compute usage."
+    },
+    "v1Comparison": {
+      "type": "object",
+      "properties": {
+        "experiment": {
+          "$ref": "#/definitions/v1Experiment"
+        },
+        "grader": {
+          "type": "string"
+        },
+        "summaries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TargetSummary"
+          }
+        },
+        "trials": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TrialResult"
+          }
+        },
+        "check": {
+          "$ref": "#/definitions/v1ReleaseCheck"
+        }
+      }
     },
     "v1ComputeQuote": {
       "type": "object",
@@ -15805,6 +16338,21 @@
         }
       }
     },
+    "v1DatasetReference": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string"
+        },
+        "object": {
+          "$ref": "#/definitions/v1ProjectObject"
+        }
+      },
+      "description": "A project bucket object containing one versioned case per JSON line.\nA reader must verify the complete file against sha256 before admission.",
+      "required": [
+        "sha256"
+      ]
+    },
     "v1DecideApprovalResponse": {
       "type": "object",
       "properties": {
@@ -16099,6 +16647,196 @@
       ],
       "default": "EXECUTION_STATUS_UNSPECIFIED",
       "description": "ExecutionStatus is the terminal or in-progress state of one execution."
+    },
+    "v1Experiment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "org_id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "plan_sha256": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "queued, running, completed, cancelled, failed or budget_exhausted."
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Display labels in baseline and candidate order."
+        },
+        "planned": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "finished": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "inference_budget_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "graders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cost_pending": {
+          "type": "boolean",
+          "description": "One or more dispatched requests lack a usage receipt."
+        },
+        "compute_run_id": {
+          "type": "string",
+          "description": "One tarka.run batch owns the trial attempts. Compute settlement can\nfinish after grading. Never combine currencies without conversion."
+        },
+        "compute_state": {
+          "type": "string"
+        },
+        "compute_currency": {
+          "type": "string"
+        },
+        "compute_cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "compute_cost_pending": {
+          "type": "boolean"
+        },
+        "compute_quote_id": {
+          "type": "string"
+        },
+        "worker_image": {
+          "type": "string",
+          "description": "Immutable image reference of the trusted managed worker."
+        },
+        "suite_sha256": {
+          "type": "string",
+          "description": "Ordered cases, target instructions, repetitions and required checks.\nIndependent of the model pair, billing details and credentials."
+        },
+        "dataset": {
+          "$ref": "#/definitions/v1DatasetReference"
+        },
+        "dataset_sha256": {
+          "type": "string"
+        },
+        "target_kind": {
+          "type": "string",
+          "description": "Currently model_comparison."
+        },
+        "assessed": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Counts only graded trials. Finished includes all terminal states."
+        },
+        "repetitions": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "evidence_bucket_id": {
+          "type": "string"
+        },
+        "route_revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "key_version": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1ExperimentPlan": {
+      "type": "object",
+      "properties": {
+        "dataset": {
+          "$ref": "#/definitions/v1DatasetReference"
+        },
+        "evidence_bucket_id": {
+          "type": "string"
+        },
+        "repetitions": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "inference_budget_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "model_comparison": {
+          "$ref": "#/definitions/v1ModelComparison"
+        }
+      },
+      "description": "The plan pins the target and dataset separately. A case cannot override\nthe target, grader, project, credentials or spending limits.",
+      "required": [
+        "dataset",
+        "evidence_bucket_id",
+        "repetitions",
+        "inference_budget_microcents"
+      ]
+    },
+    "v1ExperimentQuote": {
+      "type": "object",
+      "properties": {
+        "compute_quote": {
+          "$ref": "#/definitions/v1ComputeQuote"
+        },
+        "plan_sha256": {
+          "type": "string",
+          "description": "Binds project, dataset bytes, targets, route versions, execution limits,\nworker image, grader and destination. The server computes the trial count."
+        },
+        "suite_sha256": {
+          "type": "string"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered public aliases. CI pins these, the dataset and the suite."
+        },
+        "worker_image": {
+          "type": "string"
+        },
+        "planned": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "dataset_sha256": {
+          "type": "string"
+        },
+        "route_revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Frozen at quote time, in target order. Re-quote after a route or key change."
+        },
+        "key_version": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
     },
     "v1Gateway": {
       "type": "object",
@@ -17117,6 +17855,19 @@
         }
       }
     },
+    "v1ListExperimentsResponse": {
+      "type": "object",
+      "properties": {
+        "experiments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Experiment"
+          },
+          "description": "Most recent 50, newest first."
+        }
+      }
+    },
     "v1ListGatewaysResponse": {
       "type": "object",
       "properties": {
@@ -17924,6 +18675,39 @@
       },
       "description": "Model describes a stable Tarka model alias and its metering metadata."
     },
+    "v1ModelComparison": {
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "type": "string"
+        },
+        "candidate": {
+          "type": "string"
+        },
+        "instruction": {
+          "type": "string",
+          "description": "Shared system instruction. Expected values are visible only to the grader."
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate",
+        "instruction"
+      ]
+    },
+    "v1ModelEvidence": {
+      "type": "object",
+      "properties": {
+        "json": {
+          "type": "string",
+          "format": "byte",
+          "description": "Original stored bytes, so clients can verify sha256 before decoding."
+        },
+        "case_kind": {
+          "type": "string"
+        }
+      }
+    },
     "v1OAuthClient": {
       "type": "object",
       "properties": {
@@ -18420,6 +19204,21 @@
       },
       "description": "Project identity status. Internal environment and tenant configuration is\nmanaged by the platform and is not part of this interface."
     },
+    "v1ProjectObject": {
+      "type": "object",
+      "properties": {
+        "bucket_id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bucket_id",
+        "key"
+      ]
+    },
     "v1ProjectResource": {
       "type": "object",
       "properties": {
@@ -18689,6 +19488,35 @@
         }
       },
       "description": "RecordFile is one uploaded file of a create, update, or batch write."
+    },
+    "v1ReleaseCheck": {
+      "type": "object",
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string",
+          "description": "pass, block, flaky, pending, inconclusive or exploratory.\nOnly pass clears this check. Alternative graders are exploratory."
+        },
+        "reason": {
+          "type": "string"
+        },
+        "paired_cases": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Paired counts compare pass totals within a case, never across retries."
+        },
+        "improved_cases": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "regressed_cases": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "description": "A result for this exact suite and candidate. It does not approve deployment\nor establish parity with the baseline outside the measured cases."
     },
     "v1RevokeApiKeyResponse": {
       "type": "object",
@@ -19263,6 +20091,38 @@
         }
       }
     },
+    "v1TargetSummary": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "failed": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "missing": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "flaky_cases": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "verdict": {
+          "type": "string",
+          "description": "pass, block, flaky or inconclusive."
+        }
+      }
+    },
     "v1TemplateCacheTier": {
       "type": "string",
       "enum": [
@@ -19333,6 +20193,84 @@
       ],
       "default": "TEMPLATE_STATUS_UNSPECIFIED",
       "description": "TemplateStatus describes the lifecycle of a reusable ComputeTemplate."
+    },
+    "v1TrialEvidence": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/definitions/v1ModelEvidence"
+        }
+      }
+    },
+    "v1TrialResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "case_id": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "repetition": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "status": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string",
+          "description": "pass, fail or missing."
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "type": "string",
+          "format": "int64"
+        },
+        "completion_tokens": {
+          "type": "string",
+          "format": "int64"
+        },
+        "latency_ms": {
+          "type": "string",
+          "format": "int64"
+        },
+        "cost_microcents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "metered": {
+          "type": "boolean"
+        },
+        "evidence_sha256": {
+          "type": "string"
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AttemptReceipt"
+          },
+          "description": "Every admitted request, including transient failures. Trial cost and\nusage include all these receipts. Only the final output is graded."
+        },
+        "case_sha256": {
+          "type": "string"
+        }
+      }
     },
     "v1TriggerDelivery": {
       "type": "object",

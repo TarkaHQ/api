@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "products": [
     {
       "id": "himalaya",
@@ -26,6 +26,13 @@
       "id": "compute",
       "label": "Compute (tarka.run)",
       "description": "Unified containers, functions, batch jobs, sandboxes, and always-on workloads",
+      "group": "compute",
+      "api_key_scope": true
+    },
+    {
+      "id": "evals",
+      "label": "Hosted evals",
+      "description": "Run bounded project evaluations and read their verdicts",
       "group": "compute",
       "api_key_scope": true
     },
